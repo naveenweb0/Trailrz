@@ -88,30 +88,36 @@ function fromApi(e) {
   };
   DT.forEach((k) => { f[k] = toLocalInput(e[k]); });
   f.tiers = (e.tiers || []).map((t) => {
-    const overridesRupees = {};
-    if (t.bundle_prices && typeof t.bundle_prices === "object") {
-      for (const [k, v] of Object.entries(t.bundle_prices)) {
-        if (Number.isFinite(Number(v))) {
-          overridesRupees[k] = Number(v) / 100;
-        }
-      }
-    }
     const rawThreePlus =
-      t.bundle_rule?.threePlusUnitPrice ?? t.bundle_rule?.extraTicketPrice;
+      t.bundle_rule?.threePlusUnitPrice ??
+      t.bundle_rule?.three_plus_unit_price ??
+      t.bundle_rule?.extraTicketPrice ??
+      t.bundle_rule?.extra_ticket_price;
+    const legacyTwo =
+      t.bundle_prices && typeof t.bundle_prices === "object"
+        ? t.bundle_prices["2"]
+        : undefined;
+
+    const twoPrice =
+      t.two_ticket_price !== null && t.two_ticket_price !== undefined
+        ? Number(t.two_ticket_price) / 100
+        : legacyTwo !== undefined && Number.isFinite(Number(legacyTwo))
+        ? Number(legacyTwo) / 100
+        : "";
+
+    const threePlusPrice =
+      rawThreePlus !== null && rawThreePlus !== undefined && rawThreePlus !== ""
+        ? Number(rawThreePlus) / 100
+        : "";
+
     return {
       ...t,
       price: t.price / 100,
       bundle_enabled: Boolean(t.bundle_enabled),
-      two_ticket_price:
-        t.two_ticket_price !== null && t.two_ticket_price !== undefined
-          ? t.two_ticket_price / 100
-          : "",
+      two_ticket_price: twoPrice,
       bundle_prices: {},
       bundle_rule: {
-        threePlusUnitPrice:
-          rawThreePlus !== null && rawThreePlus !== undefined
-            ? Number(rawThreePlus) / 100
-            : "",
+        threePlusUnitPrice: threePlusPrice,
       },
       sale_starts_at: toLocalInput(t.sale_starts_at),
       sale_ends_at: toLocalInput(t.sale_ends_at),
@@ -136,33 +142,32 @@ function toApi(f) {
   };
   DT.forEach((k) => { b[k] = fromLocalInput(f[k]); });
   b.tiers = f.tiers.map((t) => {
-    const bundlePrices = {};
-    if (t.bundle_enabled && t.bundle_prices && typeof t.bundle_prices === "object") {
-      for (const [k, v] of Object.entries(t.bundle_prices)) {
-        if (v !== "" && v !== null && v !== undefined && Number.isFinite(Number(v))) {
-          bundlePrices[k] = Number(v);
-        }
-      }
-    }
     const rawThreePlus = t.bundle_rule?.threePlusUnitPrice;
+    const bundleEnabled = Boolean(t.bundle_enabled);
+    const twoTicketPrice =
+      bundleEnabled &&
+      t.two_ticket_price !== "" &&
+      t.two_ticket_price !== null &&
+      t.two_ticket_price !== undefined
+        ? Number(t.two_ticket_price)
+        : null;
+    const threePlusUnitPrice =
+      bundleEnabled &&
+      rawThreePlus !== "" &&
+      rawThreePlus !== null &&
+      rawThreePlus !== undefined &&
+      Number.isFinite(Number(rawThreePlus))
+        ? Number(rawThreePlus)
+        : null;
+
     return {
       ...t,
-      price: Number(t.price),
-      bundle_enabled: Boolean(t.bundle_enabled),
-      two_ticket_price:
-        t.bundle_enabled && t.two_ticket_price !== "" && t.two_ticket_price !== null && t.two_ticket_price !== undefined
-          ? Number(t.two_ticket_price)
-          : null,
+      price: Number(t.price) || 0,
+      bundle_enabled: bundleEnabled,
+      two_ticket_price: twoTicketPrice,
       bundle_prices: {},
       bundle_rule: {
-        threePlusUnitPrice:
-          t.bundle_enabled &&
-          rawThreePlus !== "" &&
-          rawThreePlus !== null &&
-          rawThreePlus !== undefined &&
-          Number.isFinite(Number(rawThreePlus))
-            ? Number(rawThreePlus)
-            : null,
+        threePlusUnitPrice,
       },
       capacity: Number(t.capacity),
       max_per_booking: Number(t.max_per_booking),
@@ -382,7 +387,7 @@ function MediaPicker({ onAdd, testid, multiple = true, label = "Upload" }) {
   );
 }
 
-function TierBundlePricing({ t, index, onUpdate, onUpdateMany }) {
+function TierBundlePricing({ t, index, onUpdate }) {
   const singlePrice = Number(t.price) || 0;
   const twoVal =
     t.two_ticket_price !== "" && t.two_ticket_price !== null && t.two_ticket_price !== undefined
@@ -400,10 +405,18 @@ function TierBundlePricing({ t, index, onUpdate, onUpdateMany }) {
 
   const schedule = generateBundleSchedule({
     price: singlePrice,
-    bundleEnabled: t.bundle_enabled,
-    twoTicketPrice: twoVal !== "" ? Number(twoVal) : null,
+    bundleEnabled: Boolean(t.bundle_enabled),
+    twoTicketPrice:
+      t.bundle_enabled && twoVal !== "" && Number.isFinite(Number(twoVal))
+        ? Number(twoVal)
+        : null,
     bundleRule: {
-      threePlusUnitPrice: threePlusVal !== "" ? Number(threePlusVal) : null,
+      threePlusUnitPrice:
+        t.bundle_enabled &&
+        threePlusVal !== "" &&
+        Number.isFinite(Number(threePlusVal))
+          ? Number(threePlusVal)
+          : null,
     },
     maxPerBooking: maxQ,
   });
@@ -411,80 +424,76 @@ function TierBundlePricing({ t, index, onUpdate, onUpdateMany }) {
   const validationErr = validateBundlePricing({
     price: singlePrice,
     bundleEnabled: Boolean(t.bundle_enabled),
-    twoTicketPrice: t.bundle_enabled && twoVal !== "" ? Number(twoVal) : null,
+    twoTicketPrice:
+      t.bundle_enabled && twoVal !== "" && Number.isFinite(Number(twoVal))
+        ? Number(twoVal)
+        : null,
     maxPerBooking: maxQ,
     bundleRule: {
-      threePlusUnitPrice: threePlusVal !== "" ? Number(threePlusVal) : null,
+      threePlusUnitPrice:
+        t.bundle_enabled &&
+        threePlusVal !== "" &&
+        Number.isFinite(Number(threePlusVal))
+          ? Number(threePlusVal)
+          : null,
     },
   });
 
   return (
-    <div className="col-span-2 md:col-span-6 mt-2 bg-parchment/60 border hairline p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="col-span-2 md:col-span-6 mt-2 bg-parchment/60 border hairline p-4" data-testid={`tier-pricing-section-${index}`}>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
           <input
             type="checkbox"
             checked={Boolean(t.bundle_enabled)}
             data-testid={`tier-bundle-toggle-${index}`}
             onChange={(e) => {
-              const enabled = e.target.checked;
-              if (enabled) {
-                const patch = { bundle_enabled: true };
-                if (twoVal === "") {
-                  patch.two_ticket_price = singlePrice * 2;
-                }
-                if (threePlusVal === "") {
-                  patch.bundle_rule = { threePlusUnitPrice: singlePrice };
-                }
-                onUpdateMany(patch);
-              } else {
-                onUpdate("bundle_enabled", false);
-              }
+              onUpdate("bundle_enabled", e.target.checked);
             }}
           />
           Enable quantity bundle pricing
         </label>
         <span className="text-xs text-mineral">
-          Special discount on 2-ticket bundle; 3+ tickets use a fixed per-ticket price
+          Special discount on 2-ticket bundle; 3+ tickets use a fixed discounted per-ticket price
         </span>
       </div>
 
-      {t.bundle_enabled && (
-        <div className="mt-4 space-y-4">
+      {t.bundle_enabled ? (
+        /* NEW PRICING SYSTEM — ONLY THREE INPUTS */
+        <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <F label="1 Ticket Price (₹)">
+            <F label="Single Ticket Price (₹)">
               <input
                 className="field h-9 text-sm bg-surface"
                 type="number"
                 min="0"
                 step="1"
                 required
-                data-testid={`tier-one-price-${index}`}
+                data-testid={`tier-price-${index}`}
+                data-field="single-ticket-price"
                 value={t.price}
                 onChange={(e) => onUpdate("price", e.target.value)}
               />
             </F>
-            <F label="2 Tickets Bundle Price (₹)">
+            <F label="Special 2-Ticket Bundle Price (₹)">
               <input
                 className="field h-9 text-sm bg-surface"
                 type="number"
                 min="0"
                 step="1"
                 required
-                placeholder={String(singlePrice * 2)}
                 data-testid={`tier-two-price-${index}`}
                 value={twoVal}
                 onChange={(e) => onUpdate("two_ticket_price", e.target.value)}
               />
             </F>
-            <F label="Per-ticket Price for 3+ Tickets (₹)">
+            <F label="Discounted Per-Ticket Price for 3+ Tickets (₹)">
               <input
                 className="field h-9 text-sm bg-surface"
                 type="number"
                 min="0"
                 step="1"
                 required
-                placeholder={String(singlePrice)}
                 data-testid={`tier-three-plus-price-${index}`}
                 value={threePlusVal}
                 onChange={(e) =>
@@ -527,6 +536,49 @@ function TierBundlePricing({ t, index, onUpdate, onUpdateMany }) {
             </div>
           </div>
         </div>
+      ) : (
+        /* STANDARD PRICING — ONLY SINGLE TICKET PRICE */
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <F label="Single Ticket Price (₹)">
+              <input
+                className="field h-9 text-sm bg-surface"
+                type="number"
+                min="0"
+                step="1"
+                required
+                data-testid={`tier-price-${index}`}
+                value={t.price}
+                onChange={(e) => onUpdate("price", e.target.value)}
+              />
+            </F>
+          </div>
+
+          <div>
+            <p className="text-xs font-medium text-mineral mb-2">
+              Live pricing preview (1 to {maxQ} tickets)
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+              {schedule.map((row) => (
+                <div
+                  key={row.quantity}
+                  className="bg-surface border hairline px-3 py-2 text-sm"
+                  data-testid={`tier-${index}-bundle-row-${row.quantity}`}
+                >
+                  <span className="font-medium block">
+                    {row.quantity} {row.quantity === 1 ? "Ticket" : "Tickets"}
+                  </span>
+                  <span className="tabular font-semibold text-base block mt-0.5" data-testid={`tier-${index}-bundle-price-${row.quantity}`}>
+                    ₹{row.price.toLocaleString("en-IN")}
+                  </span>
+                  <span className="text-[11px] text-mineral tabular block">
+                    ₹{row.perTicket.toLocaleString("en-IN")}/ticket
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -541,12 +593,11 @@ function Tiers({ tiers, set }) {
       <legend className="eyebrow px-1">Ticket configuration</legend>
       {tiers.map((t, i) => (
         <div key={t.id || i} className="grid grid-cols-2 md:grid-cols-6 gap-3 py-4 border-b hairline" data-testid={`tier-editor-${i}`}>
-          <F label="Name">
-            <input className="field h-10" required value={t.name} onChange={(e) => up(i, "name", e.target.value)} data-testid={`tier-name-${i}`} />
-          </F>
-          <F label="Single price (₹)">
-            <input className="field h-10" type="number" min="0" step="1" required value={t.price} onChange={(e) => up(i, "price", e.target.value)} data-testid={`tier-price-${i}`} />
-          </F>
+          <div className="col-span-2">
+            <F label="Name">
+              <input className="field h-10" required value={t.name} onChange={(e) => up(i, "name", e.target.value)} data-testid={`tier-name-${i}`} />
+            </F>
+          </div>
           <F label={`Capacity${t.sold ? ` (sold ${t.sold})` : ""}`}>
             <input className="field h-10" type="number" min="1" required value={t.capacity} onChange={(e) => up(i, "capacity", e.target.value)} data-testid={`tier-capacity-${i}`} />
           </F>
@@ -575,7 +626,6 @@ function Tiers({ tiers, set }) {
             t={t}
             index={i}
             onUpdate={(k, v) => upMany(i, { [k]: v })}
-            onUpdateMany={(patch) => upMany(i, patch)}
           />
         </div>
       ))}
@@ -627,12 +677,19 @@ export default function EventEditor() {
         t.two_ticket_price !== "" && t.two_ticket_price !== null && t.two_ticket_price !== undefined
           ? Number(t.two_ticket_price)
           : null;
+      const rule = t.bundle_rule || {};
+      const threePlusVal =
+        rule.threePlusUnitPrice !== "" &&
+        rule.threePlusUnitPrice !== null &&
+        rule.threePlusUnitPrice !== undefined
+          ? Number(rule.threePlusUnitPrice)
+          : null;
       const pricingErr = validateBundlePricing({
         price: Number(t.price),
         bundleEnabled: Boolean(t.bundle_enabled),
         twoTicketPrice: t.bundle_enabled ? twoVal : null,
         maxPerBooking: Number(t.max_per_booking),
-        bundleRule: t.bundle_rule,
+        bundleRule: { threePlusUnitPrice: t.bundle_enabled ? threePlusVal : null },
       });
       if (pricingErr) {
         toast.error(`${t.name || `Tier ${i + 1}`}: ${pricingErr}`);

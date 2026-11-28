@@ -25,21 +25,10 @@ export interface BundlePriceEntry {
 }
 
 /**
- * Normalizes a raw bundle prices map into `{ [quantityString]: nonNegativeInt }`.
+ * Normalizes a raw bundle prices map into an empty object (legacy bundle prices overrides removed).
  */
-export function normalizeBundleOverrides(raw: unknown): Record<string, number> {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    return {};
-  }
-  const out: Record<string, number> = {};
-  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-    const qty = Number(k);
-    const val = Number(v);
-    if (Number.isInteger(qty) && qty >= 2 && Number.isFinite(val) && val >= 0) {
-      out[String(qty)] = Math.round(val);
-    }
-  }
-  return out;
+export function normalizeBundleOverrides(_raw: unknown): Record<string, number> {
+  return {};
 }
 
 /**
@@ -189,24 +178,17 @@ export function validateBundlePricing(params: {
     !Number.isFinite(params.twoTicketPrice) ||
     params.twoTicketPrice < 0
   ) {
-    return "2-ticket bundle price must be 0 or greater.";
+    return "Special 2-ticket bundle price must be 0 or greater.";
   }
 
-  if (params.bundleRule && typeof params.bundleRule === "object" && !Array.isArray(params.bundleRule)) {
-    const r = params.bundleRule as Record<string, unknown>;
-    const rawVal =
-      r.threePlusUnitPrice ??
-      r.three_plus_unit_price ??
-      r.extraTicketPrice ??
-      r.extra_ticket_price;
-    if (
-      rawVal !== null &&
-      rawVal !== undefined &&
-      String(rawVal) !== "" &&
-      (!Number.isFinite(Number(rawVal)) || Number(rawVal) < 0)
-    ) {
-      return "Per-ticket price for 3+ tickets must be 0 or greater.";
-    }
+  const rule = normalizeBundleRule(params.bundleRule);
+  if (
+    rule.threePlusUnitPrice === null ||
+    rule.threePlusUnitPrice === undefined ||
+    !Number.isFinite(rule.threePlusUnitPrice) ||
+    rule.threePlusUnitPrice < 0
+  ) {
+    return "Discounted per-ticket price for 3+ tickets must be 0 or greater.";
   }
 
   return null;

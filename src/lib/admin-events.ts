@@ -165,38 +165,32 @@ export async function saveTiers(eventId: string, tiers: TierInput[]) {
     const priceInPaise = Math.round(Number(t.price || 0) * 100);
     const bundleEnabled = Boolean(t.bundle_enabled);
     const twoTicketPriceInPaise =
-      bundleEnabled && t.two_ticket_price !== null && t.two_ticket_price !== undefined && String(t.two_ticket_price) !== ""
+      bundleEnabled &&
+      t.two_ticket_price !== null &&
+      t.two_ticket_price !== undefined &&
+      String(t.two_ticket_price) !== ""
         ? Math.round(Number(t.two_ticket_price) * 100)
-        : null;
-    const rawOverridesPaise: Record<string, number> = {};
-    if (bundleEnabled && t.bundle_prices && typeof t.bundle_prices === "object") {
-      for (const [k, v] of Object.entries(t.bundle_prices)) {
-        if (v !== null && v !== undefined && String(v) !== "") {
-          rawOverridesPaise[k] = Math.round(Number(v) * 100);
-        }
-      }
-    }
-    const effectiveTwoTicketPriceInPaise =
-      twoTicketPriceInPaise !== null
-        ? twoTicketPriceInPaise
-        : rawOverridesPaise["2"] !== undefined
-        ? rawOverridesPaise["2"]
         : null;
 
     const rawThreePlus =
       t.bundle_rule?.threePlusUnitPrice ?? t.bundle_rule?.three_plus_unit_price;
-    const bundleRulePaise = normalizeBundleRule({
-      threePlusUnitPrice:
-        rawThreePlus !== null && rawThreePlus !== undefined && String(rawThreePlus) !== ""
-          ? Math.round(Number(rawThreePlus) * 100)
-          : null,
-    });
+    const threePlusUnitPriceInPaise =
+      bundleEnabled &&
+      rawThreePlus !== null &&
+      rawThreePlus !== undefined &&
+      String(rawThreePlus) !== ""
+        ? Math.round(Number(rawThreePlus) * 100)
+        : null;
+
+    const bundleRulePaise = {
+      threePlusUnitPrice: threePlusUnitPriceInPaise,
+    };
     const maxPerBooking = Number(t.max_per_booking ?? 10);
 
     const pricingErr = validateBundlePricing({
       price: priceInPaise,
       bundleEnabled,
-      twoTicketPrice: effectiveTwoTicketPriceInPaise,
+      twoTicketPrice: twoTicketPriceInPaise,
       maxPerBooking,
       bundleRule: bundleRulePaise,
     });
@@ -225,7 +219,7 @@ export async function saveTiers(eventId: string, tiers: TierInput[]) {
           description: t.description || "",
           price: priceInPaise,
           bundleEnabled,
-          twoTicketPrice: effectiveTwoTicketPriceInPaise,
+          twoTicketPrice: twoTicketPriceInPaise,
           bundlePrices,
           bundleRule: bundleRule as any,
           capacity: t.capacity,
@@ -248,7 +242,7 @@ export async function saveTiers(eventId: string, tiers: TierInput[]) {
           description: t.description || "",
           price: priceInPaise,
           bundleEnabled,
-          twoTicketPrice: effectiveTwoTicketPriceInPaise,
+          twoTicketPrice: twoTicketPriceInPaise,
           bundlePrices,
           bundleRule: bundleRule as any,
           capacity: t.capacity,
