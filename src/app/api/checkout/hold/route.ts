@@ -11,11 +11,15 @@ import { jsonOk, handleApiError, ApiError } from "@/lib/api-response";
 const itemSchema = z.object({
   ticket_type_id: z.string().min(1),
   quantity: z.number().int().min(1).max(50),
+  price: z.number().optional(),
+  unit_price: z.number().optional(),
+  subtotal: z.number().optional(),
 });
 
 const holdSchema = z.object({
   event_id: z.string().min(1),
   items: z.array(itemSchema).min(1).max(6),
+  amount: z.number().optional(),
   customer: z.object({
     name: z.string().min(2).max(80),
     email: z.string().email(),
@@ -110,6 +114,15 @@ export async function POST(request: NextRequest) {
       }
 
       const subtotal = calculateBundleQuantityPrice(tier, it.quantity);
+
+      // Reject any client-tampered price/subtotal fields
+      if (it.subtotal !== undefined && Math.round(it.subtotal) !== subtotal) {
+        throw new ApiError(422, "Submitted ticket price does not match current event pricing. Please refresh.");
+      }
+      if (it.price !== undefined && Math.round(it.price) !== tier.price && Math.round(it.price) !== subtotal) {
+        throw new ApiError(422, "Submitted ticket price does not match current event pricing. Please refresh.");
+      }
+
       bookingItems.push({
         ticket_type_id: tier.id,
         name: tier.name,
@@ -117,6 +130,11 @@ export async function POST(request: NextRequest) {
         quantity: it.quantity,
         subtotal,
       });
+    }
+
+    const serverAmount = bookingItems.reduce((acc, it) => acc + it.subtotal, 0);
+    if (parsed.data.amount !== undefined && Math.round(parsed.data.amount) !== serverAmount) {
+      throw new ApiError(422, "Submitted total amount does not match server-calculated pricing. Please refresh.");
     }
 
     // Atomically reserve inventory
@@ -166,7 +184,7 @@ export async function POST(request: NextRequest) {
 
     const reference = code("TRZ", 6);
     const accessKey = code("K", 24);
-    const amount = bookingItems.reduce((acc, it) => acc + it.subtotal, 0);
+    const amount = serverAmount;
     const expiresAt = holdExpiry();
 
     const booking = await prisma.booking.create({

@@ -1,8 +1,5 @@
-export type BundleAbove4Mode = "fixed_extra" | "avg_four_rate" | "single_ticket";
-
 export interface BundleRuleConfig {
-  mode: BundleAbove4Mode;
-  extraTicketPrice?: number | null; // in paise (or rupees in UI)
+  threePlusUnitPrice?: number | null; // per-ticket price for 3+ tickets in paise (or rupees in UI)
 }
 
 export interface BundleTierLike {
@@ -17,6 +14,7 @@ export interface BundleTierLike {
   bundle_prices?: unknown;
   bundleRule?: unknown;
   bundle_rule?: unknown;
+  resolved_prices?: Record<string, number> | null;
 }
 
 export interface BundlePriceEntry {
@@ -27,7 +25,7 @@ export interface BundlePriceEntry {
 }
 
 /**
- * Normalizes a raw bundle prices / overrides map into `{ [quantityString]: nonNegativeInt }`.
+ * Normalizes a raw bundle prices map into `{ [quantityString]: nonNegativeInt }`.
  */
 export function normalizeBundleOverrides(raw: unknown): Record<string, number> {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
@@ -45,63 +43,55 @@ export function normalizeBundleOverrides(raw: unknown): Record<string, number> {
 }
 
 /**
- * Normalizes the configurable rule for quantities > 4.
+ * Normalizes the 3+ per-ticket pricing rule.
  */
 export function normalizeBundleRule(raw: unknown): BundleRuleConfig {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    return { mode: "fixed_extra", extraTicketPrice: null };
+    return { threePlusUnitPrice: null };
   }
   const r = raw as Record<string, unknown>;
-  const rawMode = String(r.mode || "fixed_extra");
-  const mode: BundleAbove4Mode =
-    rawMode === "avg_four_rate" || rawMode === "single_ticket" || rawMode === "fixed_extra"
-      ? rawMode
-      : "fixed_extra";
-  const rawExtra = r.extraTicketPrice ?? r.extra_ticket_price;
-  const extraTicketPrice =
-    rawExtra !== null && rawExtra !== undefined && String(rawExtra) !== "" && Number.isFinite(Number(rawExtra)) && Number(rawExtra) >= 0
-      ? Math.round(Number(rawExtra))
+  const rawVal =
+    r.threePlusUnitPrice ??
+    r.three_plus_unit_price ??
+    r.extraTicketPrice ??
+    r.extra_ticket_price;
+  const threePlusUnitPrice =
+    rawVal !== null &&
+    rawVal !== undefined &&
+    String(rawVal) !== "" &&
+    Number.isFinite(Number(rawVal)) &&
+    Number(rawVal) >= 0
+      ? Math.round(Number(rawVal))
       : null;
-  return { mode, extraTicketPrice };
+  return { threePlusUnitPrice };
 }
 
 /**
- * Resolves the effective prices for quantities 1..4 without mutating saved values.
+ * Resolves the authoritative price for `quantity` tickets.
+ * Uses server-provided `resolved_prices` when available so the public frontend
+ * never independently recalculates admin-configured pricing.
  */
-function resolveBaseBundlePrices(tier: BundleTierLike) {
-  const one = Math.max(0, Math.round(Number(tier.price) || 0));
-  const prices = normalizeBundleOverrides(tier.bundlePrices ?? tier.bundle_prices);
-
-  const rawTwo = tier.twoTicketPrice ?? tier.two_ticket_price;
-  const two =
-    prices["2"] !== undefined
-      ? prices["2"]
-      : rawTwo !== null && rawTwo !== undefined && Number.isFinite(Number(rawTwo))
-      ? Math.max(0, Math.round(Number(rawTwo)))
-      : one * 2;
-
-  const three =
-    prices["3"] !== undefined
-      ? prices["3"]
-      : Math.max(0, two + Math.max(0, two - one));
-
-  const four =
-    prices["4"] !== undefined
-      ? prices["4"]
-      : Math.max(0, three + Math.max(0, two - one));
-
-  return { one, two, three, four, prices };
+export function getTierQuantityPrice(
+  tier: BundleTierLike,
+  quantity: number
+): number {
+  if (!Number.isInteger(quantity) || quantity <= 0) {
+    return 0;
+  }
+  const serverPrice = tier.resolved_prices?.[String(quantity)];
+  if (typeof serverPrice === "number" && Number.isFinite(serverPrice) && serverPrice >= 0) {
+    return serverPrice;
+  }
+  return calculateBundleQuantityPrice(tier, quantity);
 }
 
 /**
  * Calculates total price for `quantity` tickets of a tier.
  *
- * Priority:
- * 1. When bundle pricing is disabled: `price * quantity`.
- * 2. Quantity 1: `price` (1-ticket price).
- * 3. Any explicitly saved price in `bundlePrices[qty]` ALWAYS takes priority.
- * 4. Quantities 2, 3, 4 use their configured prices (or fallback if unset).
- * 5. Quantities > 4 use `bundleRule` applied on top of the 4-ticket price.
+ * Formula when bundle pricing is enabled:
+ * - Quantity 1: 1-ticket price
+ * - Quantity 2: 2-ticket bundle price
+ * - Quantity >= 3: quantity * configured 3+ per-ticket price
  */
 export function calculateBundleQuantityPrice(
   tier: BundleTierLike,
@@ -111,34 +101,34 @@ export function calculateBundleQuantityPrice(
     return 0;
   }
 
+  const one = Math.max(0, Math.round(Number(tier.price) || 0));
   const enabled = Boolean(tier.bundleEnabled ?? tier.bundle_enabled);
-  const { one, two, three, four, prices } = resolveBaseBundlePrices(tier);
 
   if (!enabled) {
     return one * quantity;
   }
 
-  if (quantity === 1) return one;
-  if (prices[String(quantity)] !== undefined) {
-    return prices[String(quantity)];
+  if (quantity === 1) {
+    return one;
   }
-  if (quantity === 2) return two;
-  if (quantity === 3) return three;
-  if (quantity === 4) return four;
+
+  const rawTwo = tier.twoTicketPrice ?? tier.two_ticket_price;
+  const two =
+    rawTwo !== null && rawTwo !== undefined && Number.isFinite(Number(rawTwo))
+      ? Math.max(0, Math.round(Number(rawTwo)))
+      : one * 2;
+
+  if (quantity === 2) {
+    return two;
+  }
 
   const rule = normalizeBundleRule(tier.bundleRule ?? tier.bundle_rule);
-  if (rule.mode === "avg_four_rate") {
-    return Math.max(0, Math.round((four / 4) * quantity));
-  }
-  if (rule.mode === "single_ticket") {
-    return Math.max(0, four + (quantity - 4) * one);
-  }
-  // fixed_extra
-  const extra =
-    rule.extraTicketPrice !== null && rule.extraTicketPrice !== undefined
-      ? rule.extraTicketPrice
+  const threePlusUnit =
+    rule.threePlusUnitPrice !== null && rule.threePlusUnitPrice !== undefined
+      ? rule.threePlusUnitPrice
       : one;
-  return Math.max(0, four + (quantity - 4) * extra);
+
+  return Math.max(0, quantity * threePlusUnit);
 }
 
 /**
@@ -149,19 +139,14 @@ export function generateBundleSchedule(
 ): BundlePriceEntry[] {
   const rawMax = Number(tier.maxPerBooking ?? tier.max_per_booking ?? 10);
   const maxQ = Number.isFinite(rawMax) ? Math.max(1, Math.min(50, Math.round(rawMax))) : 10;
-  const overrides = normalizeBundleOverrides(
-    tier.bundlePrices ?? tier.bundle_prices
-  );
-  const enabled = Boolean(tier.bundleEnabled ?? tier.bundle_enabled);
 
   const schedule: BundlePriceEntry[] = [];
   for (let q = 1; q <= maxQ; q++) {
     const price = calculateBundleQuantityPrice(tier, q);
-    const isOverride = enabled && q >= 2 && overrides[String(q)] !== undefined;
     schedule.push({
       quantity: q,
       price,
-      isOverride,
+      isOverride: false,
       perTicket: Math.round(price / q),
     });
   }
@@ -176,7 +161,6 @@ export function validateBundlePricing(params: {
   bundleEnabled: boolean;
   twoTicketPrice?: number | null;
   maxPerBooking: number;
-  bundlePrices?: unknown;
   bundleRule?: unknown;
 }): string | null {
   if (!Number.isFinite(params.price) || params.price < 0) {
@@ -200,31 +184,28 @@ export function validateBundlePricing(params: {
   }
 
   if (
-    params.twoTicketPrice !== null &&
-    params.twoTicketPrice !== undefined &&
-    (!Number.isFinite(params.twoTicketPrice) || params.twoTicketPrice < 0)
+    params.twoTicketPrice === null ||
+    params.twoTicketPrice === undefined ||
+    !Number.isFinite(params.twoTicketPrice) ||
+    params.twoTicketPrice < 0
   ) {
-    return "Two-ticket bundle price must be 0 or greater.";
-  }
-
-  if (params.bundlePrices && typeof params.bundlePrices === "object" && !Array.isArray(params.bundlePrices)) {
-    for (const [k, v] of Object.entries(params.bundlePrices as Record<string, unknown>)) {
-      const qty = Number(k);
-      const val = Number(v);
-      if (!Number.isInteger(qty) || qty < 2) {
-        return `Invalid bundle quantity key "${k}".`;
-      }
-      if (!Number.isFinite(val) || val < 0) {
-        return `Bundle price for ${qty} tickets must be 0 or greater.`;
-      }
-    }
+    return "2-ticket bundle price must be 0 or greater.";
   }
 
   if (params.bundleRule && typeof params.bundleRule === "object" && !Array.isArray(params.bundleRule)) {
     const r = params.bundleRule as Record<string, unknown>;
-    const extra = r.extraTicketPrice ?? r.extra_ticket_price;
-    if (extra !== null && extra !== undefined && String(extra) !== "" && (!Number.isFinite(Number(extra)) || Number(extra) < 0)) {
-      return "Extra ticket price for quantities above 4 must be 0 or greater.";
+    const rawVal =
+      r.threePlusUnitPrice ??
+      r.three_plus_unit_price ??
+      r.extraTicketPrice ??
+      r.extra_ticket_price;
+    if (
+      rawVal !== null &&
+      rawVal !== undefined &&
+      String(rawVal) !== "" &&
+      (!Number.isFinite(Number(rawVal)) || Number(rawVal) < 0)
+    ) {
+      return "Per-ticket price for 3+ tickets must be 0 or greater.";
     }
   }
 

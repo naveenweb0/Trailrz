@@ -1,6 +1,6 @@
 import { prisma } from "./prisma";
 import { availability, remaining } from "./inventory";
-import { normalizeBundleOverrides, normalizeBundleRule } from "./pricing";
+import { generateBundleSchedule, normalizeBundleOverrides, normalizeBundleRule } from "./pricing";
 
 export function tierPublic(t: any) {
   const r = remaining(t);
@@ -11,16 +11,42 @@ export function tierPublic(t: any) {
     (!t.saleEndsAt || t.saleEndsAt.toISOString() >= nowIso);
 
   const avail = availability(t);
+  const bundleEnabled = Boolean(t.bundleEnabled);
+  const bundlePrices = normalizeBundleOverrides(t.bundlePrices);
+  const bundleRule = normalizeBundleRule(t.bundleRule);
+  const maxPerBooking = t.maxPerBooking ?? 10;
+
+  const schedule = generateBundleSchedule({
+    price: t.price,
+    bundleEnabled,
+    twoTicketPrice: t.twoTicketPrice ?? null,
+    bundlePrices,
+    bundleRule,
+    maxPerBooking,
+  });
+
+  const resolvedPrices: Record<string, number> = {};
+  for (const row of schedule) {
+    resolvedPrices[String(row.quantity)] = row.price;
+  }
+
   return {
     id: t.id,
     name: t.name,
     description: t.description || "",
     price: t.price,
-    bundle_enabled: Boolean(t.bundleEnabled),
+    bundle_enabled: bundleEnabled,
     two_ticket_price: t.twoTicketPrice ?? null,
-    bundle_prices: normalizeBundleOverrides(t.bundlePrices),
-    bundle_rule: normalizeBundleRule(t.bundleRule),
-    max_per_booking: t.maxPerBooking ?? 10,
+    bundle_prices: bundlePrices,
+    bundle_rule: bundleRule,
+    bundle_schedule: schedule.map((s) => ({
+      quantity: s.quantity,
+      price: s.price,
+      per_ticket: s.perTicket,
+      is_override: s.isOverride,
+    })),
+    resolved_prices: resolvedPrices,
+    max_per_booking: maxPerBooking,
     availability: avail,
     remaining: avail === "limited" ? r : null,
     on_sale: onSale,

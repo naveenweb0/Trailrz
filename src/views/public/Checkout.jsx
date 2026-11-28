@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { api, useLoad, errMsg, inr, fmtDay, fmtTime, passStore } from "@/lib/api";
-import { calculateBundleQuantityPrice } from "@/lib/pricing";
+import { getTierQuantityPrice } from "@/lib/pricing";
 import { useSeo } from "@/lib/seo";
 import { Loading, ErrorState, Empty } from "@/components/common/States";
 
@@ -47,7 +47,7 @@ function DetailsStep({ slug, sel }) {
       name: t.name,
       unit_price: t.price,
       quantity: q,
-      subtotal: calculateBundleQuantityPrice(t, q),
+      subtotal: getTierQuantityPrice(t, q),
     }));
   if (!items.length) return <Empty title="No passes selected." action={<Link className="btn-line" to={`/events/${slug}`}>Choose passes</Link>} />;
   const amount = items.reduce((s, i) => s + i.subtotal, 0);

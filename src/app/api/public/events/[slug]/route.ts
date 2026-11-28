@@ -47,30 +47,34 @@ export async function GET(
 
     const activeTiers = tiers.filter((t) => t.active).map(tierPublic);
 
-    return jsonOk({
-      ...card,
-      description: e.description,
-      address: e.address,
-      lat: e.lat,
-      lng: e.lng,
-      gallery: e.gallery,
-      highlights: e.highlights,
-      guidelines: e.guidelines,
-      why_attend: e.whyAttend || "",
-      who_should_attend: e.whoShouldAttend || [],
-      what_to_expect: e.whatToExpect || [],
-      included: e.included || [],
-      faqs: Array.isArray(e.faqs)
-        ? (e.faqs as any[]).filter((f) => f && String(f.q || "").trim() && String(f.a || "").trim())
-        : [],
-      cancellation_policy: e.cancellationPolicy,
-      age_restriction: e.ageRestriction,
-      booking_opens_at: openIso,
-      booking_closes_at: closeIso,
-      tiers: activeTiers,
-      booking_open: bookingOpen,
-      related,
-    });
+    return jsonOk(
+      {
+        ...card,
+        description: e.description,
+        address: e.address,
+        lat: e.lat,
+        lng: e.lng,
+        gallery: e.gallery,
+        highlights: e.highlights,
+        guidelines: e.guidelines,
+        why_attend: e.whyAttend || "",
+        who_should_attend: e.whoShouldAttend || [],
+        what_to_expect: e.whatToExpect || [],
+        included: e.included || [],
+        faqs: Array.isArray(e.faqs)
+          ? (e.faqs as any[]).filter((f) => f && String(f.q || "").trim() && String(f.a || "").trim())
+          : [],
+        cancellation_policy: e.cancellationPolicy,
+        age_restriction: e.ageRestriction,
+        booking_opens_at: openIso,
+        booking_closes_at: closeIso,
+        tiers: activeTiers,
+        booking_open: bookingOpen,
+        related,
+      },
+      200,
+      { "Cache-Control": "no-store, max-age=0" }
+    );
   } catch (err) {
     return handleApiError(err);
   }

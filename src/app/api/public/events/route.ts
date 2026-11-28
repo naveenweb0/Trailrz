@@ -46,12 +46,16 @@ export async function GET(request: NextRequest) {
     const total = cards.length;
     const pages = Math.max(1, Math.ceil(total / limit));
 
-    return jsonOk({
-      items,
-      total,
-      page,
-      pages,
-    });
+    return jsonOk(
+      {
+        items,
+        total,
+        page,
+        pages,
+      },
+      200,
+      { "Cache-Control": "no-store, max-age=0" }
+    );
   } catch (err) {
     return handleApiError(err);
   }

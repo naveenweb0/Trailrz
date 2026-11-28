@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowUp, ArrowDown, Trash2, Plus, Upload, Search, ChevronDown, RotateCcw, RefreshCw } from "lucide-react";
+import { ArrowUp, ArrowDown, Trash2, Plus, Upload, Search, ChevronDown, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { useStaff } from "@/views/admin/AdminLayout";
 import { EventActions } from "@/views/admin/EventsAdmin";
@@ -28,7 +28,7 @@ const blankTier = () => ({
   bundle_enabled: false,
   two_ticket_price: "",
   bundle_prices: {},
-  bundle_rule: { mode: "fixed_extra", extraTicketPrice: "" },
+  bundle_rule: { threePlusUnitPrice: "" },
   capacity: 50,
   max_per_booking: 6,
   sale_starts_at: "",
@@ -96,7 +96,8 @@ function fromApi(e) {
         }
       }
     }
-    const rawRuleExtra = t.bundle_rule?.extraTicketPrice;
+    const rawThreePlus =
+      t.bundle_rule?.threePlusUnitPrice ?? t.bundle_rule?.extraTicketPrice;
     return {
       ...t,
       price: t.price / 100,
@@ -105,12 +106,11 @@ function fromApi(e) {
         t.two_ticket_price !== null && t.two_ticket_price !== undefined
           ? t.two_ticket_price / 100
           : "",
-      bundle_prices: overridesRupees,
+      bundle_prices: {},
       bundle_rule: {
-        mode: t.bundle_rule?.mode || "fixed_extra",
-        extraTicketPrice:
-          rawRuleExtra !== null && rawRuleExtra !== undefined
-            ? Number(rawRuleExtra) / 100
+        threePlusUnitPrice:
+          rawThreePlus !== null && rawThreePlus !== undefined
+            ? Number(rawThreePlus) / 100
             : "",
       },
       sale_starts_at: toLocalInput(t.sale_starts_at),
@@ -144,24 +144,24 @@ function toApi(f) {
         }
       }
     }
-    const twoFromBundle = bundlePrices["2"];
-    const rawRuleExtra = t.bundle_rule?.extraTicketPrice;
+    const rawThreePlus = t.bundle_rule?.threePlusUnitPrice;
     return {
       ...t,
       price: Number(t.price),
       bundle_enabled: Boolean(t.bundle_enabled),
       two_ticket_price:
-        t.bundle_enabled && twoFromBundle !== undefined
-          ? Number(twoFromBundle)
-          : t.bundle_enabled && t.two_ticket_price !== "" && t.two_ticket_price !== null && t.two_ticket_price !== undefined
+        t.bundle_enabled && t.two_ticket_price !== "" && t.two_ticket_price !== null && t.two_ticket_price !== undefined
           ? Number(t.two_ticket_price)
           : null,
-      bundle_prices: bundlePrices,
+      bundle_prices: {},
       bundle_rule: {
-        mode: t.bundle_rule?.mode || "fixed_extra",
-        extraTicketPrice:
-          rawRuleExtra !== "" && rawRuleExtra !== null && rawRuleExtra !== undefined && Number.isFinite(Number(rawRuleExtra))
-            ? Number(rawRuleExtra)
+        threePlusUnitPrice:
+          t.bundle_enabled &&
+          rawThreePlus !== "" &&
+          rawThreePlus !== null &&
+          rawThreePlus !== undefined &&
+          Number.isFinite(Number(rawThreePlus))
+            ? Number(rawThreePlus)
             : null,
       },
       capacity: Number(t.capacity),
@@ -384,62 +384,39 @@ function MediaPicker({ onAdd, testid, multiple = true, label = "Upload" }) {
 
 function TierBundlePricing({ t, index, onUpdate, onUpdateMany }) {
   const singlePrice = Number(t.price) || 0;
-  const bundlePrices = t.bundle_prices || {};
   const twoVal =
-    bundlePrices["2"] !== undefined && bundlePrices["2"] !== ""
-      ? bundlePrices["2"]
-      : t.two_ticket_price !== "" && t.two_ticket_price !== null && t.two_ticket_price !== undefined
+    t.two_ticket_price !== "" && t.two_ticket_price !== null && t.two_ticket_price !== undefined
       ? t.two_ticket_price
       : "";
-  const threeVal = bundlePrices["3"] !== undefined ? bundlePrices["3"] : "";
-  const fourVal = bundlePrices["4"] !== undefined ? bundlePrices["4"] : "";
+  const rule = t.bundle_rule || { threePlusUnitPrice: "" };
+  const threePlusVal =
+    rule.threePlusUnitPrice !== "" &&
+    rule.threePlusUnitPrice !== null &&
+    rule.threePlusUnitPrice !== undefined
+      ? rule.threePlusUnitPrice
+      : "";
 
-  const rule = t.bundle_rule || { mode: "fixed_extra", extraTicketPrice: "" };
   const maxQ = Math.max(1, Math.min(50, Number(t.max_per_booking) || 1));
 
   const schedule = generateBundleSchedule({
     price: singlePrice,
     bundleEnabled: t.bundle_enabled,
     twoTicketPrice: twoVal !== "" ? Number(twoVal) : null,
-    bundlePrices,
-    bundleRule: rule,
+    bundleRule: {
+      threePlusUnitPrice: threePlusVal !== "" ? Number(threePlusVal) : null,
+    },
     maxPerBooking: maxQ,
   });
 
-  const hasAbove4Overrides = Object.keys(bundlePrices).some((k) => Number(k) > 4);
   const validationErr = validateBundlePricing({
     price: singlePrice,
     bundleEnabled: Boolean(t.bundle_enabled),
     twoTicketPrice: t.bundle_enabled && twoVal !== "" ? Number(twoVal) : null,
     maxPerBooking: maxQ,
-    bundlePrices,
-    bundleRule: rule,
+    bundleRule: {
+      threePlusUnitPrice: threePlusVal !== "" ? Number(threePlusVal) : null,
+    },
   });
-
-  const setBundleQtyPrice = (qty, val) => {
-    const next = { ...bundlePrices };
-    if (val === "" || val === null || val === undefined) {
-      delete next[String(qty)];
-    } else {
-      next[String(qty)] = Number(val);
-    }
-    if (qty === 2) {
-      onUpdateMany({
-        bundle_prices: next,
-        two_ticket_price: val === "" ? "" : Number(val),
-      });
-    } else {
-      onUpdate("bundle_prices", next);
-    }
-  };
-
-  const resetAbove4Overrides = () => {
-    const next = {};
-    for (const [k, v] of Object.entries(bundlePrices)) {
-      if (Number(k) <= 4) next[k] = v;
-    }
-    onUpdate("bundle_prices", next);
-  };
 
   return (
     <div className="col-span-2 md:col-span-6 mt-2 bg-parchment/60 border hairline p-4">
@@ -455,7 +432,9 @@ function TierBundlePricing({ t, index, onUpdate, onUpdateMany }) {
                 const patch = { bundle_enabled: true };
                 if (twoVal === "") {
                   patch.two_ticket_price = singlePrice * 2;
-                  patch.bundle_prices = { ...bundlePrices, "2": singlePrice * 2 };
+                }
+                if (threePlusVal === "") {
+                  patch.bundle_rule = { threePlusUnitPrice: singlePrice };
                 }
                 onUpdateMany(patch);
               } else {
@@ -465,110 +444,56 @@ function TierBundlePricing({ t, index, onUpdate, onUpdateMany }) {
           />
           Enable quantity bundle pricing
         </label>
-        {t.bundle_enabled && hasAbove4Overrides && (
-          <button
-            type="button"
-            onClick={resetAbove4Overrides}
-            className="text-xs underline underline-offset-4 text-mineral hover:text-ink inline-flex items-center gap-1"
-            data-testid={`tier-bundle-reset-${index}`}
-          >
-            <RotateCcw className="h-3 w-3" /> Reset 5+ overrides
-          </button>
-        )}
+        <span className="text-xs text-mineral">
+          Special discount on 2-ticket bundle; 3+ tickets use a fixed per-ticket price
+        </span>
       </div>
 
       {t.bundle_enabled && (
         <div className="mt-4 space-y-4">
-          {/* Separate inputs for 1, 2, 3, and 4 ticket bundles */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <F label="1 Ticket (₹)">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <F label="1 Ticket Price (₹)">
               <input
                 className="field h-9 text-sm bg-surface"
                 type="number"
                 min="0"
                 step="1"
+                required
                 data-testid={`tier-one-price-${index}`}
                 value={t.price}
                 onChange={(e) => onUpdate("price", e.target.value)}
               />
             </F>
-            <F label="2 Tickets Bundle (₹)">
+            <F label="2 Tickets Bundle Price (₹)">
               <input
                 className="field h-9 text-sm bg-surface"
                 type="number"
                 min="0"
                 step="1"
+                required
                 placeholder={String(singlePrice * 2)}
                 data-testid={`tier-two-price-${index}`}
                 value={twoVal}
-                onChange={(e) => setBundleQtyPrice(2, e.target.value)}
+                onChange={(e) => onUpdate("two_ticket_price", e.target.value)}
               />
             </F>
-            <F label="3 Tickets Bundle (₹)">
+            <F label="Per-ticket Price for 3+ Tickets (₹)">
               <input
                 className="field h-9 text-sm bg-surface"
                 type="number"
                 min="0"
                 step="1"
-                placeholder={String(schedule[2]?.price ?? "")}
-                data-testid={`tier-three-price-${index}`}
-                value={threeVal}
-                onChange={(e) => setBundleQtyPrice(3, e.target.value)}
-              />
-            </F>
-            <F label="4 Tickets Bundle (₹)">
-              <input
-                className="field h-9 text-sm bg-surface"
-                type="number"
-                min="0"
-                step="1"
-                placeholder={String(schedule[3]?.price ?? "")}
-                data-testid={`tier-four-price-${index}`}
-                value={fourVal}
-                onChange={(e) => setBundleQtyPrice(4, e.target.value)}
-              />
-            </F>
-          </div>
-
-          {/* Configurable pricing rule for quantities above 4 */}
-          <div className="grid sm:grid-cols-2 gap-3 bg-surface border hairline p-3 items-end">
-            <F label="Pricing rule for 5+ tickets (when not overridden)">
-              <select
-                className="field h-9 text-sm"
-                data-testid={`tier-rule-mode-${index}`}
-                value={rule.mode || "fixed_extra"}
+                required
+                placeholder={String(singlePrice)}
+                data-testid={`tier-three-plus-price-${index}`}
+                value={threePlusVal}
                 onChange={(e) =>
                   onUpdate("bundle_rule", {
-                    ...rule,
-                    mode: e.target.value,
+                    threePlusUnitPrice: e.target.value,
                   })
                 }
-              >
-                <option value="fixed_extra">4-ticket bundle + fixed price per extra ticket</option>
-                <option value="single_ticket">4-ticket bundle + 1-ticket price per extra ticket</option>
-                <option value="avg_four_rate">Proportional to 4-ticket bundle rate</option>
-              </select>
+              />
             </F>
-            {(rule.mode || "fixed_extra") === "fixed_extra" && (
-              <F label="Extra ticket price above 4 (₹)">
-                <input
-                  className="field h-9 text-sm"
-                  type="number"
-                  min="0"
-                  step="1"
-                  placeholder={`Defaults to 1-ticket price (₹${singlePrice})`}
-                  data-testid={`tier-rule-extra-${index}`}
-                  value={rule.extraTicketPrice ?? ""}
-                  onChange={(e) =>
-                    onUpdate("bundle_rule", {
-                      ...rule,
-                      mode: "fixed_extra",
-                      extraTicketPrice: e.target.value,
-                    })
-                  }
-                />
-              </F>
-            )}
           </div>
 
           {validationErr && (
@@ -579,63 +504,24 @@ function TierBundlePricing({ t, index, onUpdate, onUpdateMany }) {
 
           <div>
             <p className="text-xs font-medium text-mineral mb-2">
-              Live pricing preview &amp; manual overrides (1 to {maxQ} tickets)
+              Live pricing preview (1 to {maxQ} tickets)
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
               {schedule.map((row) => (
                 <div
                   key={row.quantity}
-                  className="bg-surface border hairline px-3 py-2 flex items-center justify-between gap-2 text-sm"
+                  className="bg-surface border hairline px-3 py-2 text-sm"
                   data-testid={`tier-${index}-bundle-row-${row.quantity}`}
                 >
-                  <div className="min-w-0">
-                    <span className="font-medium">
-                      {row.quantity} {row.quantity === 1 ? "Ticket" : "Tickets"}
-                    </span>
-                    <span className="block text-[11px] text-mineral tabular">
-                      ₹{row.perTicket.toLocaleString("en-IN")}/ticket
-                      {row.quantity === 1
-                        ? " · Base"
-                        : row.isOverride
-                        ? " · Configured"
-                        : " · Auto"}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <span className="text-xs text-mineral">₹</span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="1"
-                      aria-label={`Price for ${row.quantity} tickets`}
-                      data-testid={`tier-${index}-bundle-price-${row.quantity}`}
-                      value={
-                        row.quantity === 1
-                          ? t.price
-                          : row.isOverride
-                          ? bundlePrices[String(row.quantity)]
-                          : row.price
-                      }
-                      onChange={(e) => {
-                        if (row.quantity === 1) {
-                          onUpdate("price", e.target.value);
-                        } else {
-                          setBundleQtyPrice(row.quantity, e.target.value);
-                        }
-                      }}
-                      className="field h-8 w-20 text-right text-sm tabular px-2"
-                    />
-                    {row.quantity > 4 && row.isOverride && (
-                      <button
-                        type="button"
-                        title="Reset to auto-calculated price"
-                        onClick={() => setBundleQtyPrice(row.quantity, "")}
-                        className="text-mineral hover:text-ink p-1"
-                      >
-                        <RotateCcw className="h-3 w-3" />
-                      </button>
-                    )}
-                  </div>
+                  <span className="font-medium block">
+                    {row.quantity} {row.quantity === 1 ? "Ticket" : "Tickets"}
+                  </span>
+                  <span className="tabular font-semibold text-base block mt-0.5" data-testid={`tier-${index}-bundle-price-${row.quantity}`}>
+                    ₹{row.price.toLocaleString("en-IN")}
+                  </span>
+                  <span className="text-[11px] text-mineral tabular block">
+                    ₹{row.perTicket.toLocaleString("en-IN")}/ticket
+                  </span>
                 </div>
               ))}
             </div>
@@ -738,9 +624,7 @@ export default function EventEditor() {
     for (let i = 0; i < f.tiers.length; i++) {
       const t = f.tiers[i];
       const twoVal =
-        t.bundle_prices?.["2"] !== undefined && t.bundle_prices?.["2"] !== ""
-          ? Number(t.bundle_prices["2"])
-          : t.two_ticket_price !== "" && t.two_ticket_price !== null && t.two_ticket_price !== undefined
+        t.two_ticket_price !== "" && t.two_ticket_price !== null && t.two_ticket_price !== undefined
           ? Number(t.two_ticket_price)
           : null;
       const pricingErr = validateBundlePricing({
@@ -748,7 +632,6 @@ export default function EventEditor() {
         bundleEnabled: Boolean(t.bundle_enabled),
         twoTicketPrice: t.bundle_enabled ? twoVal : null,
         maxPerBooking: Number(t.max_per_booking),
-        bundlePrices: t.bundle_prices,
         bundleRule: t.bundle_rule,
       });
       if (pricingErr) {

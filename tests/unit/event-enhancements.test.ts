@@ -3,85 +3,107 @@ import assert from "node:assert/strict";
 import {
   calculateBundleQuantityPrice,
   generateBundleSchedule,
+  getTierQuantityPrice,
   validateBundlePricing,
 } from "@/lib/pricing";
+import { tierPublic } from "@/lib/public-events";
 import { findIndianCity, searchIndianCities, INDIAN_CITIES } from "@/lib/indian-cities";
 
 describe("Advanced Ticket Bundle Pricing", () => {
-  test("supports independent 1, 2, 3, and 4-ticket bundle prices without forcing fixed increment", () => {
+  test("applies special discount only on 2-ticket bundle and fixed per-ticket price for 3+ tickets", () => {
+    // Example: 1 Ticket = ₹70 (7000p), 2 Tickets = ₹100 (10000p), 3+ Tickets = ₹50/ticket (5000p)
     const tier = {
-      price: 49900, // ₹499
+      price: 7000,
       bundleEnabled: true,
-      twoTicketPrice: 74900, // ₹749
-      bundlePrices: {
-        "2": 74900, // ₹749
-        "3": 112200, // ₹1,122
-        "4": 139900, // ₹1,399
-      },
-      bundleRule: { mode: "fixed_extra", extraTicketPrice: 30000 }, // +₹300 above 4
+      twoTicketPrice: 10000,
+      bundleRule: { threePlusUnitPrice: 5000 },
       maxPerBooking: 6,
     };
 
-    assert.equal(calculateBundleQuantityPrice(tier, 1), 49900);
-    assert.equal(calculateBundleQuantityPrice(tier, 2), 74900);
-    assert.equal(calculateBundleQuantityPrice(tier, 3), 112200);
-    assert.equal(calculateBundleQuantityPrice(tier, 4), 139900);
-    assert.equal(calculateBundleQuantityPrice(tier, 5), 169900);
-    assert.equal(calculateBundleQuantityPrice(tier, 6), 199900);
+    assert.equal(calculateBundleQuantityPrice(tier, 1), 7000);
+    assert.equal(calculateBundleQuantityPrice(tier, 2), 10000);
+    assert.equal(calculateBundleQuantityPrice(tier, 3), 15000);
+    assert.equal(calculateBundleQuantityPrice(tier, 4), 20000);
+    assert.equal(calculateBundleQuantityPrice(tier, 5), 25000);
+    assert.equal(calculateBundleQuantityPrice(tier, 6), 30000);
 
     const schedule = generateBundleSchedule(tier);
     assert.equal(schedule.length, 6);
     assert.deepEqual(
       schedule.map((s) => s.price),
-      [49900, 74900, 112200, 139900, 169900, 199900]
+      [7000, 10000, 15000, 20000, 25000, 30000]
     );
   });
 
-  test("supports configurable >4 rules (avg_four_rate and single_ticket) and manual overrides always take priority", () => {
-    const avgTier = {
-      price: 49900,
+  test("tierPublic resolves exact server prices for 1..maxPerBooking and getTierQuantityPrice trusts server", () => {
+    const dbTier = {
+      id: "tier-1",
+      name: "General Entry",
+      description: "",
+      price: 7000,
       bundleEnabled: true,
-      bundlePrices: { "2": 74900, "3": 112200, "4": 140000, "5": 165000 },
-      bundleRule: { mode: "avg_four_rate" },
+      twoTicketPrice: 10000,
+      bundlePrices: {},
+      bundleRule: { threePlusUnitPrice: 5000 },
+      capacity: 100,
+      sold: 0,
+      reserved: 0,
       maxPerBooking: 6,
+      saleStartsAt: null,
+      saleEndsAt: null,
+      active: true,
     };
-    // 5 has manual override -> 165000; 6 uses avg_four_rate -> 140000 / 4 * 6 = 210000
-    assert.equal(calculateBundleQuantityPrice(avgTier, 5), 165000);
-    assert.equal(calculateBundleQuantityPrice(avgTier, 6), 210000);
 
-    const singleTier = {
-      price: 49900,
-      bundleEnabled: true,
-      bundlePrices: { "2": 74900, "3": 112200, "4": 140000 },
-      bundleRule: { mode: "single_ticket" },
-      maxPerBooking: 5,
-    };
-    assert.equal(calculateBundleQuantityPrice(singleTier, 5), 140000 + 49900);
+    const pub = tierPublic(dbTier);
+    assert.deepEqual(pub.resolved_prices, {
+      "1": 7000,
+      "2": 10000,
+      "3": 15000,
+      "4": 20000,
+      "5": 25000,
+      "6": 30000,
+    });
+
+    for (let q = 1; q <= 6; q++) {
+      assert.equal(
+        getTierQuantityPrice(pub, q),
+        (pub.resolved_prices as Record<string, number>)[String(q)]
+      );
+    }
+
+    // Updated 3+ per-ticket price reflected immediately
+    const updatedPub = tierPublic({
+      ...dbTier,
+      bundleRule: { threePlusUnitPrice: 6000 },
+    });
+    assert.equal(getTierQuantityPrice(updatedPub, 2), 10000);
+    assert.equal(getTierQuantityPrice(updatedPub, 3), 18000);
+    assert.equal(getTierQuantityPrice(updatedPub, 4), 24000);
   });
 
   test("falls back to linear multiplication when bundle pricing is disabled", () => {
     const tier = {
-      price: 49900,
+      price: 7000,
       bundleEnabled: false,
-      twoTicketPrice: 74900,
+      twoTicketPrice: 10000,
+      bundleRule: { threePlusUnitPrice: 5000 },
       maxPerBooking: 4,
-      bundlePrices: { "2": 74900, "3": 112200 },
     };
 
-    assert.equal(calculateBundleQuantityPrice(tier, 1), 49900);
-    assert.equal(calculateBundleQuantityPrice(tier, 2), 99800);
-    assert.equal(calculateBundleQuantityPrice(tier, 3), 149700);
+    assert.equal(calculateBundleQuantityPrice(tier, 1), 7000);
+    assert.equal(calculateBundleQuantityPrice(tier, 2), 14000);
+    assert.equal(calculateBundleQuantityPrice(tier, 3), 21000);
+    assert.equal(calculateBundleQuantityPrice(tier, 4), 28000);
   });
 
   test("validates non-negative prices and maxPerBooking bounds", () => {
     assert.equal(
       validateBundlePricing({
-        price: 49900,
+        price: 7000,
         bundleEnabled: true,
-        twoTicketPrice: 74900,
-        maxPerBooking: 5,
-        bundlePrices: { "2": 74900, "3": 112200, "4": 139900 },
-        bundleRule: { mode: "fixed_extra", extraTicketPrice: 30000 },
+        twoTicketPrice: 10000,
+        maxPerBooking: 6,
+        bundleRule: { threePlusUnitPrice: 5000 },
       }),
       null
     );
@@ -96,19 +118,20 @@ describe("Advanced Ticket Bundle Pricing", () => {
 
     assert.ok(
       validateBundlePricing({
-        price: 49900,
+        price: 7000,
         bundleEnabled: true,
-        twoTicketPrice: 74900,
+        twoTicketPrice: 10000,
         maxPerBooking: 1,
       })?.includes("at least 2")
     );
 
     assert.ok(
       validateBundlePricing({
-        price: 49900,
+        price: 7000,
         bundleEnabled: true,
-        bundlePrices: { "3": -50 },
-        maxPerBooking: 4,
+        twoTicketPrice: 10000,
+        maxPerBooking: 5,
+        bundleRule: { threePlusUnitPrice: -10 },
       })?.includes("0 or greater")
     );
   });

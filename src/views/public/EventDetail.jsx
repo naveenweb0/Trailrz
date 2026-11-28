@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { api, useLoad, inr, fmtDay, fmtTime, fmtDate } from "@/lib/api";
 import { useSeo } from "@/lib/seo";
-import { calculateBundleQuantityPrice, generateBundleSchedule } from "@/lib/pricing";
+import { getTierQuantityPrice, generateBundleSchedule } from "@/lib/pricing";
 import { AvailTag, OriginalMark, EventPortrait } from "@/components/public/EventBits";
 import { Loading, ErrorState, Empty } from "@/components/common/States";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -53,8 +53,12 @@ function splitTaggedItems(list = [], prefix) {
 function TierRow({ t, qty, setQty, disabled }) {
   const can = t.on_sale && t.availability !== "sold_out" && !disabled;
   const max = Math.min(t.max_per_booking, t.remaining ?? t.max_per_booking);
-  const rowPrice = qty > 0 ? calculateBundleQuantityPrice(t, qty) : t.price;
-  const bundleSchedule = t.bundle_enabled ? generateBundleSchedule(t).slice(0, 6) : [];
+  const rowPrice = qty > 0 ? getTierQuantityPrice(t, qty) : t.price;
+  const bundleSchedule = t.bundle_enabled
+    ? Array.isArray(t.bundle_schedule) && t.bundle_schedule.length > 0
+      ? t.bundle_schedule
+      : generateBundleSchedule(t)
+    : [];
 
   return (
     <div
@@ -148,7 +152,7 @@ function TicketPanel({ e }) {
   const nav = useNavigate();
   const count = Object.values(sel).reduce((a, b) => a + b, 0);
   const maxTotal = Math.max(10, ...(e.tiers || []).map((t) => t.max_per_booking || 10));
-  const total = e.tiers.reduce((s, t) => s + calculateBundleQuantityPrice(t, sel[t.id] || 0), 0);
+  const total = e.tiers.reduce((s, t) => s + getTierQuantityPrice(t, sel[t.id] || 0), 0);
   const go = () =>
     nav(
       `/checkout?event=${e.slug}&sel=${Object.entries(sel)
