@@ -5,6 +5,11 @@ import { toast } from "sonner";
 import { useStaff } from "@/views/admin/AdminLayout";
 import { useLoad, fmtDT, fmtDate, rupees as inr, errMsg } from "@/lib/api";
 import { validateUpiId } from "@/lib/upi";
+import {
+  CLEANUP_CATEGORIES,
+  CLEANUP_CATEGORY_MAP,
+  resolveCleanupPlan,
+} from "@/lib/database-cleanup";
 import { PageHead, DataTable, Pill, Select, Pager } from "@/components/admin/AdminKit";
 import { Loading, ErrorState } from "@/components/common/States";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -154,20 +159,61 @@ function Users() {
 function DangerZone({ onCleared }) {
   const { http, me } = useStaff();
   const [open, setOpen] = useState(false);
+  const [step, setStep] = useState("select"); // "select" | "preview" | "confirm"
+  const [selected, setSelected] = useState([]);
+  const [counts, setCounts] = useState(null);
+  const [countsLoading, setCountsLoading] = useState(false);
   const [confirmText, setConfirmText] = useState("");
   const [busy, setBusy] = useState(false);
 
   if (me?.role !== "superadmin") return null;
 
+  const openModal = async () => {
+    setStep("select");
+    setSelected([]);
+    setConfirmText("");
+    setOpen(true);
+    setCountsLoading(true);
+    try {
+      const { data } = await http.get("/admin/database/clear");
+      setCounts(data.counts || {});
+    } catch (err) {
+      toast.error(errMsg(err));
+    } finally {
+      setCountsLoading(false);
+    }
+  };
+
+  const closeModal = () => {
+    if (busy) return;
+    setOpen(false);
+  };
+
+  const toggleCategory = (id) => {
+    setSelected((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const selectAll = () => setSelected(CLEANUP_CATEGORIES.map((c) => c.id));
+  const deselectAll = () => setSelected([]);
+
+  const plan = resolveCleanupPlan(selected);
+
   const handleClear = async (e) => {
     e.preventDefault();
-    if (confirmText.trim() !== "CLEAR DATABASE") return;
+    if (confirmText.trim() !== "DELETE" || plan.selected.length === 0) return;
     setBusy(true);
     try {
-      const { data } = await http.post("/admin/database/clear", { confirm: confirmText.trim() });
-      const total = Object.values(data?.deleted || {}).reduce((acc, n) => acc + Number(n || 0), 0);
-      toast.success(`Database cleared (${total} records deleted). Staff users preserved.`);
+      const { data } = await http.post("/admin/database/clear", {
+        categories: plan.selected,
+        approved_dependencies: plan.dependencies.map((d) => d.category),
+        confirm: confirmText.trim(),
+      });
+      const total = Number(data?.total_deleted || 0);
+      toast.success(`Selected data cleared (${total} record${total === 1 ? "" : "s"} deleted).`);
       setConfirmText("");
+      setSelected([]);
       setOpen(false);
       onCleared?.();
     } catch (err) {
@@ -184,12 +230,12 @@ function DangerZone({ onCleared }) {
           <p className="eyebrow text-[#9e3324]">Danger zone</p>
           <h2 className="font-display text-3xl mt-1">Clear database</h2>
           <p className="text-sm text-mineral mt-1 max-w-2xl">
-            Permanently delete all events, ticket types, bookings, tickets, payments, customers, notifications, gate scans, subscribers, contact messages, webhook events, and audit logs. Staff accounts in Users and the protected demo event (unpublished to Draft) are preserved.
+            Selectively delete specific data categories from the database. Staff accounts in Users and the protected demo event (unpublished to Draft) are always preserved.
           </p>
         </div>
         <button
           type="button"
-          onClick={() => { setConfirmText(""); setOpen(true); }}
+          onClick={openModal}
           data-testid="clear-database-open"
           className="h-10 px-5 text-sm font-medium bg-[#9e3324] text-white hover:bg-[#7d271b] transition-colors"
         >
@@ -197,36 +243,213 @@ function DangerZone({ onCleared }) {
         </button>
       </div>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="bg-parchment max-w-md">
-          <DialogTitle className="font-display text-3xl font-normal">Clear database?</DialogTitle>
-          <form onSubmit={handleClear} className="space-y-4">
-            <p className="text-sm text-mineral leading-relaxed">
-              This will permanently erase all bookings, tickets, payments, events, customers, notifications, and logs. Staff accounts (<strong className="text-ink">Users</strong>), platform settings, and the protected <strong className="text-ink">Demo Event</strong> (set to Draft / unpublished) will remain.
-            </p>
-            <label className="block">
-              <span className="text-xs font-medium">Type <code className="font-serial">CLEAR DATABASE</code> to confirm</span>
-              <input
-                required
-                data-testid="clear-database-confirm-input"
-                className="field mt-1 bg-surface font-serial"
-                placeholder="CLEAR DATABASE"
-                value={confirmText}
-                onChange={(e) => setConfirmText(e.target.value)}
-              />
-            </label>
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button type="button" onClick={() => setOpen(false)} className="btn-line h-10 text-sm">Cancel</button>
-              <button
-                type="submit"
-                disabled={busy || confirmText.trim() !== "CLEAR DATABASE"}
-                data-testid="clear-database-submit"
-                className="h-10 px-5 text-sm font-medium bg-[#9e3324] text-white disabled:opacity-40"
-              >
-                {busy ? "Clearing…" : "Permanently clear"}
-              </button>
+      <Dialog open={open} onOpenChange={(o) => !o && closeModal()}>
+        <DialogContent className="bg-parchment max-w-2xl max-h-[90vh] overflow-y-auto">
+          {step === "select" && (
+            <div data-testid="cleanup-step-select">
+              <DialogTitle className="font-display text-3xl font-normal">Select Data to Clear</DialogTitle>
+              <p className="text-sm text-mineral mt-1">
+                Choose the exact categories to delete. Staff accounts and the protected demo event are never deleted.
+              </p>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 mt-4 pb-3 border-b hairline">
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={selectAll}
+                    data-testid="cleanup-select-all"
+                    className="btn-line h-8 px-3 text-xs"
+                  >
+                    Select All
+                  </button>
+                  <button
+                    type="button"
+                    onClick={deselectAll}
+                    data-testid="cleanup-deselect-all"
+                    className="btn-line h-8 px-3 text-xs"
+                  >
+                    Deselect All
+                  </button>
+                </div>
+                <span className="text-xs text-mineral">
+                  {selected.length} of {CLEANUP_CATEGORIES.length} selected
+                </span>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-2.5 mt-4">
+                {CLEANUP_CATEGORIES.map((cat) => {
+                  const checked = selected.includes(cat.id);
+                  const count = counts ? counts[cat.id] : null;
+                  return (
+                    <label
+                      key={cat.id}
+                      data-testid={`cleanup-cat-${cat.id}`}
+                      className={`flex items-start gap-3 p-3 border cursor-pointer transition-colors ${
+                        checked ? "border-[#9e3324] bg-[#fdf5f3]" : "hairline bg-surface hover:bg-tint/60"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleCategory(cat.id)}
+                        data-testid={`cleanup-checkbox-${cat.id}`}
+                        className="mt-0.5 accent-[#9e3324]"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-medium text-ink">{cat.label}</span>
+                          <span className="text-xs font-serial text-mineral tabular">
+                            {countsLoading ? "…" : count ?? 0}
+                          </span>
+                        </div>
+                        <p className="text-xs text-mineral mt-0.5 leading-snug">{cat.description}</p>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center justify-end gap-3 mt-6 pt-4 border-t hairline">
+                <button type="button" onClick={closeModal} className="btn-line h-10 text-sm">
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={selected.length === 0}
+                  onClick={() => setStep("preview")}
+                  data-testid="cleanup-add-selected"
+                  className="h-10 px-5 text-sm font-medium bg-[#9e3324] text-white hover:bg-[#7d271b] disabled:opacity-40"
+                >
+                  Add Selected ({selected.length})
+                </button>
+              </div>
             </div>
-          </form>
+          )}
+
+          {step === "preview" && (
+            <div data-testid="cleanup-step-preview">
+              <DialogTitle className="font-display text-3xl font-normal">Review Cleanup Summary</DialogTitle>
+              <p className="text-sm text-mineral mt-1">
+                Verify the categories and affected record counts before proceeding.
+              </p>
+
+              <div className="mt-4 bg-surface border hairline p-4">
+                <p className="eyebrow mb-2">Selected for deletion</p>
+                <ul className="divide-y hairline text-sm">
+                  {plan.selected.map((id) => (
+                    <li key={id} className="py-2 flex items-center justify-between gap-3">
+                      <span className="font-medium">{CLEANUP_CATEGORY_MAP[id].label}</span>
+                      <span className="font-serial text-xs text-mineral tabular">
+                        {counts ? `${counts[id] ?? 0} record(s)` : "—"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {plan.dependencies.length > 0 && (
+                <div className="mt-4 border border-[#d99b92] bg-[#fdf5f3] p-4" data-testid="cleanup-dependencies-box">
+                  <p className="eyebrow text-[#9e3324] mb-1">Dependent records required by database constraints</p>
+                  <p className="text-xs text-mineral mb-3">
+                    Deleting the selected categories also requires removing these linked records:
+                  </p>
+                  <ul className="space-y-2 text-sm">
+                    {plan.dependencies.map((dep) => (
+                      <li key={dep.category} className="flex items-start justify-between gap-3 bg-surface border hairline p-2.5">
+                        <div>
+                          <span className="font-medium text-ink">{CLEANUP_CATEGORY_MAP[dep.category].label}</span>
+                          <p className="text-xs text-mineral mt-0.5">{dep.reason}</p>
+                        </div>
+                        <span className="font-serial text-xs text-mineral tabular shrink-0">
+                          {counts ? `${counts[dep.category] ?? 0} record(s)` : "—"}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-3 mt-6 pt-4 border-t hairline">
+                <button
+                  type="button"
+                  onClick={() => setStep("select")}
+                  data-testid="cleanup-edit-selection"
+                  className="btn-line h-10 text-sm"
+                >
+                  Edit Selection
+                </button>
+                <div className="flex gap-3">
+                  <button type="button" onClick={closeModal} className="btn-line h-10 text-sm">
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setConfirmText(""); setStep("confirm"); }}
+                    data-testid="cleanup-proceed-confirm"
+                    className="h-10 px-5 text-sm font-medium bg-[#9e3324] text-white hover:bg-[#7d271b]"
+                  >
+                    Clear Selected Data
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {step === "confirm" && (
+            <form onSubmit={handleClear} data-testid="cleanup-step-confirm" className="space-y-4">
+              <DialogTitle className="font-display text-3xl font-normal text-[#9e3324]">Confirm Permanent Deletion</DialogTitle>
+              <p className="text-sm text-ink font-medium leading-relaxed">
+                Are you absolutely sure? This action permanently deletes the selected data and cannot be undone.
+              </p>
+
+              <div className="bg-surface border hairline p-3 text-xs space-y-1">
+                <p className="eyebrow mb-1">Categories to be permanently deleted</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {plan.effective.map((id) => (
+                    <span key={id} className="px-2 py-0.5 bg-[#fdf5f3] border border-[#d99b92] text-[#9e3324] font-medium">
+                      {CLEANUP_CATEGORY_MAP[id].label}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <label className="block">
+                <span className="text-xs font-medium">Type <code className="font-serial">DELETE</code> to confirm</span>
+                <input
+                  required
+                  data-testid="clear-database-confirm-input"
+                  className="field mt-1 bg-surface font-serial"
+                  placeholder="DELETE"
+                  value={confirmText}
+                  onChange={(e) => setConfirmText(e.target.value)}
+                />
+              </label>
+
+              <div className="flex items-center justify-between gap-3 pt-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setStep("preview")}
+                  className="btn-line h-10 text-sm"
+                >
+                  Back
+                </button>
+                <div className="flex gap-3">
+                  <button type="button" disabled={busy} onClick={closeModal} className="btn-line h-10 text-sm">
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={busy || confirmText.trim() !== "DELETE"}
+                    data-testid="clear-database-submit"
+                    className="h-10 px-5 text-sm font-medium bg-[#9e3324] text-white disabled:opacity-40"
+                  >
+                    {busy ? "Deleting…" : "Permanently Delete"}
+                  </button>
+                </div>
+              </div>
+            </form>
+          )}
         </DialogContent>
       </Dialog>
     </section>
