@@ -14,7 +14,7 @@ export const Pill = ({ v }) => {
   const c = {
     confirmed: "bg-[#e3efe2] text-[#1d5a32]", paid: "bg-[#e3efe2] text-[#1d5a32]", VALID: "bg-[#e3efe2] text-[#1d5a32]", published: "bg-[#e3efe2] text-[#1d5a32]",
     sent: "bg-[#e6eef7] text-[#24507d]", delivered: "bg-[#e3efe2] text-[#1d5a32]", not_required: "bg-tint text-mineral",
-    held: "bg-[#fbf0d2] text-[#6b4d05]", created: "bg-[#fbf0d2] text-[#6b4d05]", queued: "bg-[#fbf0d2] text-[#6b4d05]", draft: "bg-[#fbf0d2] text-[#6b4d05]", sending: "bg-[#fbf0d2] text-[#6b4d05]",
+    held: "bg-[#fbf0d2] text-[#6b4d05]", created: "bg-[#fbf0d2] text-[#6b4d05]", pending_verification: "bg-[#fbf0d2] text-[#6b4d05]", queued: "bg-[#fbf0d2] text-[#6b4d05]", draft: "bg-[#fbf0d2] text-[#6b4d05]", sending: "bg-[#fbf0d2] text-[#6b4d05]",
     REDEEMED: "bg-tint text-ink", archived: "bg-tint text-mineral", expired: "bg-tint text-mineral", cancelled: "bg-tint text-mineral", none: "bg-tint text-mineral", not_configured: "bg-tint text-mineral",
     failed: "bg-[#f6e0dc] text-[#8a2a1d]", VOID: "bg-[#f6e0dc] text-[#8a2a1d]", refund_due: "bg-[#f6e0dc] text-[#8a2a1d]", signature_failed: "bg-[#f6e0dc] text-[#8a2a1d]",
   }[v] || "bg-tint text-mineral";

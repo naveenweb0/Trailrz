@@ -6,6 +6,8 @@ import { code, digits, holdExpiry } from "@/lib/constants";
 import { reserve, release, releaseExpiredHolds } from "@/lib/inventory";
 import { bookingPublic } from "@/lib/booking";
 import { calculateBundleQuantityPrice } from "@/lib/pricing";
+import { buildUpiUri } from "@/lib/upi";
+import { getActiveUpiConfig, generateUpiQrDataUrl } from "@/lib/upi-server";
 import { jsonOk, handleApiError, ApiError } from "@/lib/api-response";
 
 const itemSchema = z.object({
@@ -187,6 +189,26 @@ export async function POST(request: NextRequest) {
     const amount = serverAmount;
     const expiresAt = holdExpiry();
 
+    let upiIdSnapshot: string | null = null;
+    let upiMerchantName: string | null = null;
+    let upiUri: string | null = null;
+    let upiQrDataUrl: string | null = null;
+
+    if (amount > 0) {
+      const upiConfig = await getActiveUpiConfig();
+      if (upiConfig.upiEnabled && upiConfig.upiId) {
+        upiIdSnapshot = upiConfig.upiId;
+        upiMerchantName = upiConfig.merchantName;
+        upiUri = buildUpiUri({
+          upiId: upiConfig.upiId,
+          merchantName: upiConfig.merchantName,
+          amountPaise: amount,
+          bookingReference: reference,
+        });
+        upiQrDataUrl = await generateUpiQrDataUrl(upiUri);
+      }
+    }
+
     const booking = await prisma.booking.create({
       data: {
         reference,
@@ -215,6 +237,10 @@ export async function POST(request: NextRequest) {
         },
         status: "held",
         paymentStatus: "none",
+        upiIdSnapshot,
+        upiMerchantName,
+        upiUri,
+        upiQrDataUrl,
         holdExpiresAt: expiresAt,
       },
     });

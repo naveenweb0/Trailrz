@@ -48,6 +48,14 @@ export function bookingPublic(b: any) {
     currency: b.currency,
     status: b.status,
     payment_status: b.paymentStatus || b.payment_status,
+    upi: b.upiUri
+      ? {
+          upi_id: b.upiIdSnapshot || null,
+          merchant_name: b.upiMerchantName || "TRAILRZ",
+          uri: b.upiUri,
+          qr_data_url: b.upiQrDataUrl || null,
+        }
+      : null,
     hold_expires_at: b.holdExpiresAt ? new Date(b.holdExpiresAt).toISOString() : null,
     created_at: b.createdAt ? new Date(b.createdAt).toISOString() : null,
     confirmed_at: b.confirmedAt ? new Date(b.confirmedAt).toISOString() : null,

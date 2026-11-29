@@ -29,7 +29,9 @@ enum BookingStatus {
 enum PaymentStatus {
   none
   created
+  pending_verification
   paid
+  failed
   not_required
   refund_initiated
   refunded
@@ -157,6 +159,10 @@ model Booking {
   status            BookingStatus @default(held)
   paymentStatus     PaymentStatus @default(none) @map("payment_status")
   paymentId         String?       @map("payment_id")
+  upiIdSnapshot     String?       @map("upi_id_snapshot")
+  upiMerchantName   String?       @map("upi_merchant_name")
+  upiUri            String?       @map("upi_uri") @db.Text
+  upiQrDataUrl      String?       @map("upi_qr_data_url") @db.Text
   holdExpiresAt     DateTime      @map("hold_expires_at")
   finalizing        Boolean       @default(false)
   inventoryReleased Boolean       @default(false) @map("inventory_released")
@@ -221,6 +227,8 @@ model Payment {
   gateway           String    @default("razorpay")
   orderId           String    @unique @map("order_id")
   paymentId         String?   @unique @map("payment_id")
+  utr               String?   @unique
+  upiIdSnapshot     String?   @map("upi_id_snapshot")
   amount            Int       // in paise
   currency          String    @default("INR")
   status            String    @default("created") // created, paid, failed, signature_failed, refunded
@@ -347,6 +355,9 @@ model PlatformSetting {
   socials              Json     @default("{}")
   hero                 Json     @default("{}")
   notifyOnBooking      Boolean  @default(true) @map("notify_on_booking")
+  upiId                String   @default("9988324455@kotakbank") @map("upi_id")
+  upiMerchantName      String   @default("TRAILRZ") @map("upi_merchant_name")
+  upiEnabled           Boolean  @default(true) @map("upi_enabled")
   updatedAt            DateTime @updatedAt @map("updated_at")
 
   @@map("platform_settings")

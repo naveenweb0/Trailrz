@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useStaff } from "@/views/admin/AdminLayout";
 import { useLoad, fmtDT, fmtDate, rupees as inr, errMsg } from "@/lib/api";
+import { validateUpiId } from "@/lib/upi";
 import { PageHead, DataTable, Pill, Select, Pager } from "@/components/admin/AdminKit";
 import { Loading, ErrorState } from "@/components/common/States";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -235,23 +236,149 @@ function DangerZone({ onCleared }) {
 export function SettingsPage() {
   const { http } = useStaff();
   const [s, setS] = useState(null);
+  const [savedUpi, setSavedUpi] = useState(null);
   const [extra, setExtra] = useState(null);
   const [err, setErr] = useState(null);
+  const [upiBusy, setUpiBusy] = useState(false);
   const audit = useLoad(async () => (await http.get("/admin/audit")).data, [http]);
   useEffect(() => {
-    http.get("/admin/settings").then((r) => { setS(r.data.settings); setExtra(r.data); }).catch((e) => setErr(errMsg(e)));
+    http.get("/admin/settings").then((r) => {
+      setS(r.data.settings);
+      setSavedUpi({
+        upi_id: r.data.settings.upi_id,
+        upi_merchant_name: r.data.settings.upi_merchant_name,
+        upi_enabled: r.data.settings.upi_enabled,
+      });
+      setExtra(r.data);
+    }).catch((e) => setErr(errMsg(e)));
   }, [http]);
   if (err) return <ErrorState message={err} />;
   if (!s) return <Loading />;
   const save = async (e) => {
     e.preventDefault();
-    try { await http.put("/admin/settings", s); toast.success("Settings saved"); } catch (er) { toast.error(errMsg(er)); }
+    try {
+      const { data } = await http.put("/admin/settings", s);
+      setS(data.settings);
+      setSavedUpi({
+        upi_id: data.settings.upi_id,
+        upi_merchant_name: data.settings.upi_merchant_name,
+        upi_enabled: data.settings.upi_enabled,
+      });
+      toast.success("Settings saved");
+      audit.reload();
+    } catch (er) {
+      toast.error(errMsg(er));
+    }
+  };
+  const savePaymentConfig = async (e) => {
+    e.preventDefault();
+    const trimmedUpi = (s.upi_id || "").trim();
+    const trimmedName = (s.upi_merchant_name || "").trim();
+    if (!validateUpiId(trimmedUpi)) {
+      toast.error("Enter a valid Merchant UPI ID (e.g. 9988324455@kotakbank)");
+      return;
+    }
+    if (!trimmedName) {
+      toast.error("Merchant display name is required");
+      return;
+    }
+    setUpiBusy(true);
+    try {
+      const { data } = await http.put("/admin/settings", {
+        ...s,
+        upi_id: trimmedUpi,
+        upi_merchant_name: trimmedName,
+        upi_enabled: Boolean(s.upi_enabled),
+      });
+      setS(data.settings);
+      setSavedUpi({
+        upi_id: data.settings.upi_id,
+        upi_merchant_name: data.settings.upi_merchant_name,
+        upi_enabled: data.settings.upi_enabled,
+      });
+      toast.success("Payment configuration saved");
+      audit.reload();
+    } catch (er) {
+      toast.error(errMsg(er));
+    } finally {
+      setUpiBusy(false);
+    }
   };
   const inp = (k, label, props = {}) => <label className="block"><span className="text-xs font-medium">{label}</span><input data-testid={`settings-${k}`} className="field mt-1 bg-surface" value={s[k] ?? ""} onChange={(e) => setS({ ...s, [k]: e.target.value })} {...props} /></label>;
   return (
     <div data-testid="admin-settings">
       <PageHead title="Settings" sub={`Checkout holds last ${extra.hold_minutes} minutes. Secrets are managed in the hosting secrets panel and are never shown here.`} />
       <Integrations i={extra.integrations} />
+
+      <section className="bg-surface border hairline p-5 mb-6" data-testid="payment-configuration-section">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b hairline pb-4 mb-4">
+          <div>
+            <p className="eyebrow">Payment Configuration</p>
+            <h2 className="font-display text-3xl mt-1">Dynamic UPI QR &amp; Merchant Settings</h2>
+            <p className="text-sm text-mineral mt-1">
+              Changes apply immediately to all new bookings. Existing bookings keep their original payment destination snapshot.
+            </p>
+          </div>
+          <div className="bg-parchment/70 border hairline px-4 py-2.5 text-xs space-y-1 min-w-[240px]" data-testid="payment-config-status">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-mineral uppercase tracking-wider font-semibold">Status</span>
+              <Pill v={savedUpi?.upi_enabled ? "confirmed" : "archived"} />
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-mineral">Active UPI ID</span>
+              <span className="font-serial text-ink" data-testid="payment-config-active-upi">{savedUpi?.upi_id}</span>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-mineral">Display Name</span>
+              <span className="font-medium text-ink">{savedUpi?.upi_merchant_name}</span>
+            </div>
+          </div>
+        </div>
+
+        <form onSubmit={savePaymentConfig} className="grid sm:grid-cols-2 gap-4">
+          <label className="block">
+            <span className="text-xs font-medium">Merchant UPI ID</span>
+            <input
+              data-testid="settings-upi-id"
+              required
+              placeholder="e.g. 9988324455@kotakbank"
+              className="field mt-1 bg-surface font-serial"
+              value={s.upi_id ?? ""}
+              onChange={(e) => setS({ ...s, upi_id: e.target.value })}
+            />
+            {s.upi_id && !validateUpiId(s.upi_id) && (
+              <span className="text-xs text-invalid mt-1 block">Invalid UPI ID format (expected handle@bank)</span>
+            )}
+          </label>
+          <label className="block">
+            <span className="text-xs font-medium">Merchant Display Name</span>
+            <input
+              data-testid="settings-upi-merchant-name"
+              required
+              maxLength={50}
+              placeholder="TRAILRZ"
+              className="field mt-1 bg-surface"
+              value={s.upi_merchant_name ?? ""}
+              onChange={(e) => setS({ ...s, upi_merchant_name: e.target.value })}
+            />
+          </label>
+          <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-4 pt-1">
+            <label className="flex items-center gap-2.5 text-sm cursor-pointer">
+              <input
+                type="checkbox"
+                data-testid="settings-upi-enabled"
+                checked={Boolean(s.upi_enabled)}
+                onChange={(e) => setS({ ...s, upi_enabled: e.target.checked })}
+              />
+              <span>Enable UPI QR payments on checkout</span>
+            </label>
+            <button type="submit" disabled={upiBusy} data-testid="settings-upi-save" className="btn-ink h-10 text-sm">
+              {upiBusy ? "Saving…" : "Save Changes"}
+            </button>
+          </div>
+        </form>
+      </section>
+
       <form onSubmit={save} className="bg-surface border hairline p-5 grid sm:grid-cols-2 gap-4">
         {inp("platform_name", "Platform name")}
         {inp("support_email", "Support email", { type: "email" })}

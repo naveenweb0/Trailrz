@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { prisma } from "@/lib/prisma";
 import { getBookingWithKey, bookingPublic } from "@/lib/booking";
 import { expireHold } from "@/lib/inventory";
 import { razorpayReady } from "@/lib/razorpay";
@@ -17,17 +18,32 @@ export async function GET(
 
     let b = await getBookingWithKey(booking_id, key);
 
-    if (b.status === "held" && !b.finalizing && b.holdExpiresAt < new Date()) {
+    if (
+      b.status === "held" &&
+      !b.finalizing &&
+      b.paymentStatus !== "pending_verification" &&
+      b.holdExpiresAt < new Date()
+    ) {
       const expired = await expireHold(b.id, "expired");
       if (expired) {
         b = { ...b, status: "expired" };
       }
     }
 
+    const latestUpiPayment =
+      b.paymentStatus === "pending_verification" || b.paymentStatus === "failed"
+        ? await prisma.payment.findFirst({
+            where: { bookingId: b.id, gateway: "upi_qr" },
+            orderBy: { createdAt: "desc" },
+            select: { utr: true, status: true, lastError: true },
+          })
+        : null;
+
     return jsonOk({
       ...bookingPublic(b),
       payment_required: b.amount > 0,
-      payments_enabled: razorpayReady(),
+      payments_enabled: Boolean(b.upiUri) || razorpayReady(),
+      upi_payment: latestUpiPayment,
       server_now: new Date().toISOString(),
     });
   } catch (err) {

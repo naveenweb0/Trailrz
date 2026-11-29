@@ -135,12 +135,31 @@ function PayStep({ b, k, reload }) {
   const left = useCountdown(b.hold_expires_at);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
-  const expired = left <= 0 || b.status === "expired" || b.status === "cancelled";
+  const [utr, setUtr] = useState("");
+  const isPendingVerification = b.payment_status === "pending_verification";
+  const expired = !isPendingVerification && (left <= 0 || b.status === "expired" || b.status === "cancelled");
   const mm = String(Math.floor(left / 60000)).padStart(2, "0");
   const ss = String(Math.floor((left % 60000) / 1000)).padStart(2, "0");
   const done = () => {
     passStore.add({ id: b.id, reference: b.reference, key: k, title: b.event.title, start_at: b.event.start_at });
     nav(`/booking/success?id=${b.id}&key=${k}`);
+  };
+  const submitUtr = async (ev) => {
+    ev.preventDefault();
+    if (!utr.trim()) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      await api.post(`/checkout/${b.id}/upi-submit`, { utr: utr.trim() }, { headers: { "X-Booking-Key": k } });
+      toast.success("UTR submitted for verification");
+      setUtr("");
+      reload();
+    } catch (err) {
+      setNotice(errMsg(err));
+      if (err?.response?.status === 409) reload();
+    } finally {
+      setBusy(false);
+    }
   };
   const pay = async () => {
     setBusy(true);
@@ -148,6 +167,10 @@ function PayStep({ b, k, reload }) {
     try {
       const { data } = await api.post(`/checkout/${b.id}/pay`, {}, { headers: { "X-Booking-Key": k } });
       if (data.status === "confirmed") return done();
+      if (data.status === "upi_pending") {
+        setBusy(false);
+        return;
+      }
       await loadRazorpay();
       const rzp = new window.Razorpay({
         key: data.key_id, order_id: data.order_id, amount: data.amount, currency: data.currency, name: data.name, description: data.description,
@@ -180,15 +203,32 @@ function PayStep({ b, k, reload }) {
       <div className="lg:col-span-7">
         <p className="eyebrow">Step 2 of 2</p>
         <h1 className="font-display text-5xl mt-3">Review & pay</h1>
-        <div className={`mt-8 border-l-2 pl-5 py-2 ${expired ? "border-invalid" : "border-beam"}`} data-testid="hold-timer" aria-live="polite">
-          {expired ? (
-            <><p className="font-medium">Your hold has expired.</p><p className="text-sm text-mineral mt-1">The passes were released for others. You can select them again if still available.</p>
-              <Link to={`/events/${b.event.slug}`} className="btn-line mt-4" data-testid="hold-expired-back">Choose passes again</Link></>
-          ) : (
-            <><p className="text-sm text-mineral">Passes held for you for</p><p className="font-display text-5xl tabular mt-1" data-testid="hold-countdown" suppressHydrationWarning>{mm}:{ss}</p>
-              <p className="text-sm text-mineral mt-1">Not confirmed until payment is verified.</p></>
-          )}
-        </div>
+        {isPendingVerification ? (
+          <div className="mt-8 border-l-2 border-beam bg-surface border hairline p-6" data-testid="upi-pending-verification">
+            <p className="eyebrow">Verification in progress</p>
+            <h2 className="font-display text-3xl mt-2">Payment submitted for review</h2>
+            <p className="text-sm text-mineral mt-2">
+              Your passes are held. Our team will verify your UTR against our merchant statement and email your passes shortly.
+            </p>
+            <dl className="mt-5 grid sm:grid-cols-2 gap-4 text-sm border-t hairline pt-4">
+              <div><dt className="eyebrow">UTR / Reference</dt><dd className="mt-1 font-serial" data-testid="submitted-utr">{b.upi_payment?.utr || "—"}</dd></div>
+              <div><dt className="eyebrow">Amount</dt><dd className="mt-1 tabular font-semibold">{inr(b.amount)}</dd></div>
+              <div><dt className="eyebrow">Booking Ref</dt><dd className="mt-1 font-serial">{b.reference}</dd></div>
+              <div><dt className="eyebrow">Paid To UPI</dt><dd className="mt-1 font-serial">{b.upi?.upi_id || "—"}</dd></div>
+            </dl>
+            <button type="button" onClick={reload} className="btn-line mt-5 text-sm">Check confirmation status</button>
+          </div>
+        ) : (
+          <div className={`mt-8 border-l-2 pl-5 py-2 ${expired ? "border-invalid" : "border-beam"}`} data-testid="hold-timer" aria-live="polite">
+            {expired ? (
+              <><p className="font-medium">Your hold has expired.</p><p className="text-sm text-mineral mt-1">The passes were released for others. You can select them again if still available.</p>
+                <Link to={`/events/${b.event.slug}`} className="btn-line mt-4" data-testid="hold-expired-back">Choose passes again</Link></>
+            ) : (
+              <><p className="text-sm text-mineral">Passes held for you for</p><p className="font-display text-5xl tabular mt-1" data-testid="hold-countdown" suppressHydrationWarning>{mm}:{ss}</p>
+                <p className="text-sm text-mineral mt-1">Not confirmed until payment is verified.</p></>
+            )}
+          </div>
+        )}
         <dl className="mt-10 grid sm:grid-cols-2 gap-6 text-sm border-t hairline pt-6">
           <div><dt className="eyebrow">Name</dt><dd className="mt-1">{b.customer.name}</dd></div>
           <div><dt className="eyebrow">Email</dt><dd className="mt-1">{b.customer.email}</dd></div>
@@ -196,10 +236,98 @@ function PayStep({ b, k, reload }) {
           <div><dt className="eyebrow">Reference</dt><dd className="mt-1 font-serial">{b.reference}</dd></div>
         </dl>
         {notice && <p role="alert" data-testid="payment-notice" className="mt-8 border-l-2 border-invalid pl-4 py-2 text-sm">{notice}</p>}
-        {!expired && b.payment_required && !b.payments_enabled && !notice && (
-          <p data-testid="payments-not-configured" className="mt-8 border-l-2 border-dup pl-4 py-2 text-sm">Online payments are being set up. Your passes are held, but paid bookings can't be completed just yet.</p>
+        {b.payment_status === "failed" && b.upi_payment?.lastError && !notice && (
+          <p role="alert" data-testid="upi-rejection-notice" className="mt-8 border-l-2 border-invalid pl-4 py-2 text-sm">
+            Previous UTR ({b.upi_payment.utr}) was rejected: {b.upi_payment.lastError}. Please submit a valid UTR.
+          </p>
         )}
-        {!expired && (
+        {!expired && !isPendingVerification && b.payment_required && !b.payments_enabled && !notice && (
+          <p data-testid="payments-not-configured" className="mt-8 border-l-2 border-dup pl-4 py-2 text-sm">Online payments are being set up. Your passes are held, but paid bookings can&apos;t be completed just yet.</p>
+        )}
+        {!expired && !isPendingVerification && b.payment_required && b.upi && (
+          <div className="mt-8 bg-surface border hairline p-6 space-y-6" data-testid="upi-qr-payment-box">
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b hairline pb-4">
+              <div>
+                <p className="eyebrow">Scan &amp; Pay via UPI</p>
+                <h2 className="font-display text-3xl mt-1">Pay {inr(b.amount)} to {b.upi.merchant_name}</h2>
+                <p className="text-xs text-mineral mt-1">Amount &amp; booking reference are locked into this QR code.</p>
+              </div>
+              <span className="font-serial text-xs px-2.5 py-1 bg-parchment border hairline">{b.reference}</span>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-6 items-center sm:items-start">
+              {b.upi.qr_data_url && (
+                <div className="bg-white p-3 border hairline shrink-0" data-testid="upi-qr-image-wrap">
+                  <img
+                    src={b.upi.qr_data_url}
+                    alt={`UPI QR code for ${inr(b.amount)}`}
+                    className="w-48 h-48 block"
+                    data-testid="upi-qr-image"
+                  />
+                </div>
+              )}
+              <div className="space-y-3 text-sm w-full">
+                <div>
+                  <span className="text-xs text-mineral block">Merchant UPI ID</span>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="font-serial font-medium" data-testid="upi-merchant-id">{b.upi.upi_id}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(b.upi.upi_id || "");
+                        toast.success("UPI ID copied");
+                      }}
+                      className="text-xs underline text-mineral hover:text-ink"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <span className="text-xs text-mineral block">Exact Amount</span>
+                  <span className="font-display text-2xl tabular" data-testid="upi-exact-amount">{inr(b.amount)}</span>
+                </div>
+                <div className="pt-1">
+                  <a
+                    href={b.upi.uri}
+                    data-testid="upi-deep-link"
+                    className="btn-line h-9 text-xs inline-flex items-center"
+                  >
+                    Open in UPI App
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <form onSubmit={submitUtr} className="border-t hairline pt-5 space-y-3" data-testid="upi-utr-form">
+              <label className="block">
+                <span className="text-sm font-medium">Enter 12-digit UPI UTR / Transaction Reference</span>
+                <span className="text-xs text-mineral block mt-0.5">
+                  After completing payment in your UPI app, paste the UTR / Reference ID below. Tickets are issued after verification.
+                </span>
+                <input
+                  required
+                  minLength={8}
+                  maxLength={35}
+                  data-testid="upi-utr-input"
+                  placeholder="e.g. 433219847512"
+                  className="field mt-2 bg-parchment/50 font-serial"
+                  value={utr}
+                  onChange={(e) => setUtr(e.target.value)}
+                />
+              </label>
+              <div className="flex flex-wrap items-center gap-4">
+                <button type="submit" disabled={busy} data-testid="upi-utr-submit" className="btn-ink">
+                  {busy ? "Submitting…" : "Submit UTR for verification"}
+                </button>
+                <button type="button" data-testid="checkout-cancel-hold" onClick={cancel} className="text-sm underline underline-offset-4">
+                  Release hold
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+        {!expired && !isPendingVerification && (!b.payment_required || !b.upi) && (
           <div className="flex flex-wrap gap-4 mt-10">
             <button data-testid="checkout-pay-button" onClick={pay} disabled={busy || (b.payment_required && !b.payments_enabled)} className="btn-ink">
               {busy ? "Processing…" : b.payment_required ? `Pay ${inr(b.amount)} securely` : "Confirm free passes"}
@@ -207,7 +335,7 @@ function PayStep({ b, k, reload }) {
             <button data-testid="checkout-cancel-hold" onClick={cancel} className="text-sm underline underline-offset-4">Release hold</button>
           </div>
         )}
-        {b.payment_required && <p className="text-xs text-mineral mt-4">Payments are processed by Razorpay. TRAILRZ never sees your card details.</p>}
+        {b.payment_required && !b.upi && <p className="text-xs text-mineral mt-4">Payments are processed by Razorpay. TRAILRZ never sees your card details.</p>}
       </div>
       <aside className="lg:col-span-5"><Summary title={b.event.title} venue={b.event.venue} start={b.event.start_at} items={b.items} amount={b.amount} /></aside>
     </div>

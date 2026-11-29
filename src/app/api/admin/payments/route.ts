@@ -27,6 +27,8 @@ export async function GET(request: NextRequest) {
       where.OR = [
         { orderId: { contains: s, mode: "insensitive" } },
         { paymentId: { contains: s, mode: "insensitive" } },
+        { utr: { contains: s, mode: "insensitive" } },
+        { upiIdSnapshot: { contains: s, mode: "insensitive" } },
         { booking: { reference: { contains: s, mode: "insensitive" } } },
         { booking: { customerSnapshot: { path: ["name"], string_contains: s } } },
       ];
@@ -52,8 +54,13 @@ export async function GET(request: NextRequest) {
     const items = payments.map((p) => ({
       id: p.id,
       booking_id: p.bookingId,
+      booking_reference: p.bookingReference,
+      customer_name: p.customerName,
+      gateway: p.gateway,
       order_id: p.orderId,
       payment_id: p.paymentId,
+      utr: p.utr,
+      upi_id_snapshot: p.upiIdSnapshot,
       amount: p.amount,
       currency: p.currency,
       status: p.status,

@@ -47,24 +47,24 @@ export async function POST(
     const isProd = process.env.NODE_ENV === "production";
     const isDevMockKey = keyId.includes("TRAILRZDEV") || keyId === "test_key";
 
-    // When Razorpay is not configured at all, auto-approve and issue passes
+    // When Razorpay is not configured at all, never auto-approve paid bookings.
+    // Return UPI QR instructions if configured on this booking, otherwise error.
     if (!razorpayReady()) {
-      console.log(`[AUTO-APPROVE] Razorpay not configured — auto-approving booking ${b.reference} (Amount: ₹${b.amount / 100})`);
-      const autoPayment = await prisma.payment.create({
-        data: {
-          bookingId: b.id,
-          bookingReference: b.reference,
-          customerId: b.customerId,
-          customerName: cust.name || "",
-          orderId: `order_auto_${b.reference}_${Date.now()}`,
-          paymentId: `pay_auto_${Date.now()}`,
+      if (b.upiUri && b.upiIdSnapshot) {
+        return jsonOk({
+          status: "upi_pending",
+          upi: {
+            upi_id: b.upiIdSnapshot,
+            merchant_name: b.upiMerchantName || "TRAILRZ",
+            uri: b.upiUri,
+            qr_data_url: b.upiQrDataUrl || null,
+          },
           amount: b.amount,
           currency: "INR",
-          status: "captured",
-        },
-      });
-      await finalizeBooking(b.id, autoPayment);
-      return jsonOk({ status: "confirmed" });
+          reference: b.reference,
+        });
+      }
+      throw new ApiError(400, "Online payments are not configured.");
     }
 
     if (isProd && isDevMockKey) {

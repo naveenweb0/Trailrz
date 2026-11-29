@@ -5,7 +5,8 @@ import { requireRole } from "@/lib/auth";
 import { STAFF } from "@/lib/constants";
 import { integrations } from "@/lib/admin-events";
 import { audit } from "@/lib/audit";
-import { jsonOk, handleApiError } from "@/lib/api-response";
+import { jsonOk, handleApiError, ApiError } from "@/lib/api-response";
+import { DEFAULT_MERCHANT_NAME, DEFAULT_UPI_ID, validateUpiId } from "@/lib/upi";
 
 const settingsSchema = z.object({
   platform_name: z.string().default("TRAILRZ"),
@@ -16,6 +17,9 @@ const settingsSchema = z.object({
   default_max_per_booking: z.number().int().min(1).max(10).default(10),
   socials: z.record(z.string(), z.string()).default({}),
   notify_on_booking: z.boolean().default(true),
+  upi_id: z.string().optional(),
+  upi_merchant_name: z.string().optional(),
+  upi_enabled: z.boolean().optional(),
 });
 
 export const dynamic = "force-dynamic";
@@ -37,6 +41,9 @@ export async function GET(request: NextRequest) {
       default_max_per_booking: s?.defaultMaxPerBooking ?? 10,
       socials: s?.socials || {},
       notify_on_booking: s?.notifyOnBooking ?? true,
+      upi_id: s?.upiId || DEFAULT_UPI_ID,
+      upi_merchant_name: s?.upiMerchantName || DEFAULT_MERCHANT_NAME,
+      upi_enabled: s?.upiEnabled ?? true,
     };
 
     return jsonOk({
@@ -68,7 +75,29 @@ export async function PUT(request: NextRequest) {
       default_max_per_booking,
       socials,
       notify_on_booking,
+      upi_id,
+      upi_merchant_name,
+      upi_enabled,
     } = parsed.data;
+
+    const existing = await prisma.platformSetting.findUnique({
+      where: { id: "platform" },
+    });
+
+    const nextUpiId = (upi_id !== undefined ? upi_id : existing?.upiId || DEFAULT_UPI_ID).trim();
+    const nextMerchantName = (
+      upi_merchant_name !== undefined
+        ? upi_merchant_name
+        : existing?.upiMerchantName || DEFAULT_MERCHANT_NAME
+    ).trim();
+    const nextUpiEnabled = upi_enabled ?? existing?.upiEnabled ?? true;
+
+    if (!validateUpiId(nextUpiId)) {
+      throw new ApiError(422, "Enter a valid Merchant UPI ID (e.g. 9988324455@kotakbank)");
+    }
+    if (!nextMerchantName || nextMerchantName.length > 50) {
+      throw new ApiError(422, "Merchant display name must be between 1 and 50 characters");
+    }
 
     await prisma.platformSetting.upsert({
       where: { id: "platform" },
@@ -81,6 +110,9 @@ export async function PUT(request: NextRequest) {
         defaultMaxPerBooking: default_max_per_booking,
         socials,
         notifyOnBooking: notify_on_booking,
+        upiId: nextUpiId,
+        upiMerchantName: nextMerchantName,
+        upiEnabled: nextUpiEnabled,
       },
       create: {
         id: "platform",
@@ -92,8 +124,30 @@ export async function PUT(request: NextRequest) {
         defaultMaxPerBooking: default_max_per_booking,
         socials,
         notifyOnBooking: notify_on_booking,
+        upiId: nextUpiId,
+        upiMerchantName: nextMerchantName,
+        upiEnabled: nextUpiEnabled,
       },
     });
+
+    const prevUpiId = existing?.upiId || DEFAULT_UPI_ID;
+    const prevMerchantName = existing?.upiMerchantName || DEFAULT_MERCHANT_NAME;
+    const prevUpiEnabled = existing?.upiEnabled ?? true;
+
+    if (
+      prevUpiId !== nextUpiId ||
+      prevMerchantName !== nextMerchantName ||
+      prevUpiEnabled !== nextUpiEnabled
+    ) {
+      await audit(member, "settings.payment_config_update", "platform", {
+        previous_upi_id: prevUpiId,
+        new_upi_id: nextUpiId,
+        previous_merchant_name: prevMerchantName,
+        new_merchant_name: nextMerchantName,
+        previous_upi_enabled: prevUpiEnabled,
+        new_upi_enabled: nextUpiEnabled,
+      });
+    }
 
     await audit(member, "settings.update", "platform");
 

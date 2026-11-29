@@ -56,6 +56,9 @@ export async function expireHold(bookingId: string, status: "expired" | "cancell
     if (!booking || booking.status !== "held" || booking.finalizing) {
       return null;
     }
+    if (status === "expired" && booking.paymentStatus === "pending_verification") {
+      return null;
+    }
 
     const res = await tx.booking.update({
       where: { id: bookingId },
@@ -85,6 +88,7 @@ export async function releaseExpiredHolds(eventId?: string, limit = 25): Promise
     where: {
       status: "held",
       finalizing: false,
+      paymentStatus: { not: "pending_verification" },
       holdExpiresAt: { lt: new Date() },
       ...(eventId ? { eventId } : {}),
     },

@@ -360,6 +360,8 @@ export function serializeBookingItem(b: any) {
     status: b.status,
     payment_status: b.paymentStatus,
     payment_id: b.paymentId,
+    upi_id_snapshot: b.upiIdSnapshot || null,
+    upi_merchant_name: b.upiMerchantName || null,
     hold_expires_at: b.holdExpiresAt ? b.holdExpiresAt.toISOString() : null,
     inventory_released: b.inventoryReleased,
     ticket_count: b.ticketCount,

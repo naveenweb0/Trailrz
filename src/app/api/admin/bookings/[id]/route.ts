@@ -73,8 +73,11 @@ export async function GET(
       payments: payments.map((p) => ({
         id: p.id,
         booking_id: p.bookingId,
+        gateway: p.gateway,
         order_id: p.orderId,
         payment_id: p.paymentId,
+        utr: p.utr,
+        upi_id_snapshot: p.upiIdSnapshot,
         amount: p.amount,
         currency: p.currency,
         status: p.status,
