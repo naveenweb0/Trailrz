@@ -5,7 +5,7 @@ import { Loading, ErrorState } from "@/components/common/States";
 
 export const PageHead = ({ title, children, sub }) => (
   <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
-    <div><h1 className="font-display text-4xl leading-none" data-testid="admin-page-title">{title}</h1>{sub && <p className="text-sm text-mineral mt-2">{sub}</p>}</div>
+    <div><h1 className="font-display font-medium text-3xl sm:text-4xl leading-tight" data-testid="admin-page-title">{title}</h1>{sub && <p className="text-sm text-mineral mt-2">{sub}</p>}</div>
     <div className="flex flex-wrap gap-2">{children}</div>
   </div>
 );
@@ -72,7 +72,7 @@ export function Pager({ page, total, limit, onPage }) {
 export const Stat = ({ label, value, sub, testid }) => (
   <div className="bg-surface border hairline p-4" data-testid={testid}>
     <p className="eyebrow">{label}</p>
-    <p className="font-display text-4xl mt-2 tabular leading-none">{value}</p>
+    <p className="font-display font-medium text-3xl sm:text-4xl mt-2 tabular leading-none">{value}</p>
     {sub && <p className="text-xs text-mineral mt-2">{sub}</p>}
   </div>
 );

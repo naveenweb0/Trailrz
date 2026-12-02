@@ -66,7 +66,7 @@ function FooterBrandWordmark() {
           background: `radial-gradient(320px circle at ${glowPos.x}% ${glowPos.y}%, rgba(255, 210, 10, 0.14), transparent 70%)`,
         }}
       />
-      <div className="relative flex items-baseline justify-between w-full font-display text-[19vw] sm:text-[17vw] lg:text-[13.5rem] xl:text-[16rem] leading-[0.82] tracking-[-0.02em]">
+      <div className="relative flex items-baseline justify-between w-full font-display font-medium text-[17vw] sm:text-[15vw] lg:text-[12rem] xl:text-[14rem] leading-[0.88] tracking-[-0.02em]">
         {TRAILRZ_LETTERS.map((ch, idx) => {
           const dist = hoveredIdx === null ? 99 : Math.abs(hoveredIdx - idx);
           const isExact = dist === 0;
@@ -104,7 +104,7 @@ function Footer() {
         <div className="grid gap-14 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <Reveal>
             <Logo className="h-9" plate testid="footer-logo" />
-            <p className="font-display text-3xl mt-8 max-w-sm leading-tight">Life is happening. Go be part of it.</p>
+            <p className="font-display font-normal text-2xl sm:text-3xl mt-8 max-w-sm leading-snug">Life is happening. Go be part of it.</p>
             {socials.length > 0 && (
               <div className="flex gap-5 mt-8 text-sm text-[#bdb3a3]">
                 {socials.map(([k, v]) => <a key={k} href={v} target="_blank" rel="noreferrer" className="link-u capitalize" data-testid={`footer-social-${k}`}>{k}</a>)}

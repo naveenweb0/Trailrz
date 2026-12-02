@@ -36,7 +36,7 @@ function Flap({ ch, i }) {
   }, [ch]);
   return (
     <span className="relative inline-flex items-center justify-center w-[6.5vw] sm:w-[4.6vw] lg:w-[2.9vw] h-[9.4vw] sm:h-[6.6vw] lg:h-[4.1vw] bg-[#0c0b0a] border border-[#2a2622] overflow-hidden [perspective:400px]">
-      <motion.span key={shown} initial={{ rotateX: -90 }} animate={{ rotateX: 0 }} transition={{ duration: 0.12 }} className="font-serial text-beam text-[5vw] sm:text-[3.4vw] lg:text-[2.2vw] leading-none">
+      <motion.span key={shown} initial={{ rotateX: -90 }} animate={{ rotateX: 0 }} transition={{ duration: 0.12 }} className="font-serial text-beam text-[4.5vw] sm:text-[3vw] lg:text-[2vw] leading-none">
         {shown === " " ? "\u00a0" : shown}
       </motion.span>
       <span className="absolute inset-x-0 top-1/2 h-px bg-black/80" aria-hidden />
@@ -150,7 +150,7 @@ export default function HeroPoster() {
         </div>
 
         <div>
-          <h1 id="hero-title" className="font-display leading-[0.92] tracking-[-0.035em] text-[14vw] sm:text-[13vw] lg:text-[10.5vw]">
+          <h1 id="hero-title" className="font-display font-normal leading-[0.98] tracking-[-0.02em] text-[13vw] sm:text-[11.5vw] lg:text-[9vw]">
             {["Life is", "happening."].map((line, li) => (
               <span key={line} className="block overflow-hidden pb-[0.22em] -mb-[0.2em]">
                 <motion.span className={`block ${li ? "lg:pl-[12vw]" : ""}`} initial={{ y: "135%" }} animate={{ y: 0 }} transition={{ duration: 1.2, ease: EASE, delay: delay + li * 0.15 }}>{line}</motion.span>
@@ -160,7 +160,7 @@ export default function HeroPoster() {
           <motion.div className="mt-8 flex flex-col lg:flex-row lg:items-end justify-between gap-8 border-t border-white/15 pt-6"
             initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE, delay: delay + 0.6 }}>
             <div className="flex items-end gap-6">
-              <p className="font-display italic text-beam text-4xl sm:text-5xl leading-none">Go be part of it.</p>
+              <p className="font-display font-normal italic text-beam text-3xl sm:text-4xl lg:text-[2.65rem] leading-none tracking-[-0.01em]">Go be part of it.</p>
               <p className="hidden xl:block text-sm text-[#cfc6b6] max-w-xs">Find the moments, places and people worth stepping out for.</p>
             </div>
             <div className="flex flex-wrap items-center gap-3">

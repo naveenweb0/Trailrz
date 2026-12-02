@@ -281,8 +281,8 @@ function HowItWorks() {
                     <LiveDot color={isOn ? "bg-beam" : "bg-mineral"} ping={isOn} /> {tag}
                   </span>
                 </div>
-                <Counter to={i + 1} className={`font-display text-[7.5rem] sm:text-[8.5rem] leading-none transition-colors duration-500 tabular ${isOn ? "text-ink" : "text-outline-ink group-hover:text-beam"}`} />
-                <h3 className="font-display text-4xl mt-2">{t}</h3>
+                <Counter to={i + 1} className={`font-display font-light text-[6.5rem] sm:text-[7.5rem] leading-none transition-colors duration-500 tabular ${isOn ? "text-ink" : "text-outline-ink group-hover:text-beam"}`} />
+                <h3 className="font-display font-medium text-3xl sm:text-4xl mt-3">{t}</h3>
                 <p className="text-mineral mt-3 leading-relaxed max-w-sm">{d}</p>
               </div>
             </Reveal>
@@ -346,7 +346,7 @@ function Cities({ cities }) {
           <Reveal key={c.city} delay={i * 0.08} y={20}>
             <Link to={`/discover?city=${encodeURIComponent(c.city)}`} data-testid={`city-link-${c.city.toLowerCase()}`} data-cursor="Explore" className="group relative flex items-baseline justify-between gap-6 py-6 border-b hairline overflow-hidden">
               <span className="absolute inset-0 bg-ink origin-bottom scale-y-0 group-hover:scale-y-100 transition-transform duration-500 ease-out" aria-hidden />
-              <span className="relative font-display text-4xl sm:text-7xl lg:text-9xl leading-none text-outline-ink group-hover:text-beam group-hover:[-webkit-text-stroke:0] group-hover:translate-x-6 transition-[transform,color] duration-500 pl-2">{c.city}</span>
+              <span className="relative font-display font-normal text-4xl sm:text-7xl lg:text-8xl leading-none text-outline-ink group-hover:text-beam group-hover:[-webkit-text-stroke:0] group-hover:translate-x-6 transition-[transform,color] duration-500 pl-2">{c.city}</span>
               <span className="relative text-sm text-mineral group-hover:text-parchment tabular flex items-center gap-3 pr-2 transition-colors">
                 {c.count === null ? "Opening soon" : `${c.count} ${c.count === 1 ? "experience" : "experiences"}`}
                 <ArrowUpRight className="h-6 w-6 transition-transform duration-300 group-hover:rotate-45" aria-hidden />
@@ -411,8 +411,8 @@ export function Newsletter() {
                 <button data-testid="newsletter-submit" disabled={busy || !consent} className="group text-sm font-semibold px-2 disabled:opacity-40 inline-flex items-center gap-1">Subscribe <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></button>
               </div>
               <label className="flex items-start gap-3 mt-4 text-sm text-mineral">
-                <input type="checkbox" data-testid="newsletter-consent" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 accent-[#181614]" />
-                I agree to receive occasional emails from TRAILRZ and accept the <Link to="/privacy" className="underline">privacy policy</Link>.
+                <input type="checkbox" data-testid="newsletter-consent" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 shrink-0 accent-[#181614]" />
+                <span>I agree to receive occasional emails from TRAILRZ and accept the <Link to="/privacy" className="underline">privacy policy</Link>.</span>
               </label>
             </motion.form>
           )}
@@ -481,15 +481,15 @@ export default function Home() {
       <ChapterRail />
       <HeroPoster />
       <div className="bg-ink-deep pb-16 pt-2"><div className="wrap relative z-20"><DiscoveryBar /></div></div>
-      <section className="bg-beam py-6 overflow-hidden border-y-2 border-ink" aria-hidden>
-        <VelocityMarquee text="Life is happening ✦ Go be part of it ✦" className="font-display text-[12vw] lg:text-[8vw] leading-none text-ink" />
+      <section className="bg-beam py-5 overflow-hidden border-y-2 border-ink" aria-hidden>
+        <VelocityMarquee text="Life is happening ✦ Go be part of it ✦" className="font-display font-normal text-[9vw] lg:text-[5.5vw] leading-none text-ink tracking-[-0.015em]" />
       </section>
       {loading ? <div className="wrap"><Loading label="Finding what's on" /></div> : error ? <div className="wrap"><ErrorState message={error} onRetry={reload} /></div> : <Curated items={data.featured} />}
       <HorizontalScroll items={cats} title="Ten ways to spend an evening" />
       <ZoomThrough image="/img/concert.jpg" />
       <section className="wrap py-28" aria-label="Our promise">
         <p className="eyebrow mb-8 flex items-center gap-3"><span className="beam-wedge" aria-hidden />What we look for</p>
-        <ScrollFillText className="font-display text-4xl sm:text-5xl lg:text-[4.6rem] leading-[1.05] max-w-6xl"
+        <ScrollFillText className="font-display font-normal text-3xl sm:text-5xl lg:text-[3.65rem] leading-[1.16] tracking-[-0.02em] max-w-6xl"
           text="Somewhere in the city, a quartet is tuning by candlelight, a long table is being set for strangers, and clay is turning on a wheel. We go looking for those rooms — and hold the door open for you." />
       </section>
       <Moods />
@@ -500,7 +500,7 @@ export default function Home() {
       {data && <Originals items={data.originals} />}
       {data && <Cities cities={data.cities} />}
       <section className="py-10 overflow-hidden" aria-hidden>
-        <VelocityMarquee text={`${cats.map((c) => c.label).join(" — ")} — `} base={2} className="font-display text-[10vw] lg:text-[7vw] leading-none text-outline-ink" />
+        <VelocityMarquee text={`${cats.map((c) => c.label).join(" — ")} — `} base={2} className="font-display font-normal text-[8.5vw] lg:text-[5.5vw] leading-none text-outline-ink tracking-[-0.015em]" />
       </section>
       <Story />
       <Newsletter />

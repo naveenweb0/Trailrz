@@ -47,7 +47,7 @@ export function EventFeature({ e, index = 0 }) {
       <div className="lg:col-span-4 pb-2">
         <p className="eyebrow">{e.category} · {fmtDay(e.start_at)}</p>
         {e.is_original && <div className="mt-3"><OriginalMark /></div>}
-        <h3 className="font-display text-4xl sm:text-5xl leading-[1.04] mt-4">{e.title}</h3>
+        <h3 className="font-display font-medium text-3xl sm:text-4xl leading-[1.12] mt-4">{e.title}</h3>
         <p className="text-mineral mt-4 leading-relaxed line-clamp-3">{e.short_description}</p>
         <div className="mt-6 pt-4 border-t hairline flex items-end justify-between gap-4 text-sm">
           <div>
@@ -80,7 +80,7 @@ export function EventPortrait({ e, tall = false }) {
         <p className="eyebrow">{e.category}</p>
         <AvailTag a={e.availability} remaining={e.remaining} />
       </div>
-      <h3 className="font-display text-[1.75rem] leading-tight mt-2">{e.title}</h3>
+      <h3 className="font-display font-medium text-[1.45rem] sm:text-[1.6rem] leading-snug mt-2">{e.title}</h3>
       <p className="text-sm text-mineral mt-2">{fmtDay(e.start_at)}, {fmtTime(e.start_at)} · {metaLine(e)}</p>
       <p className="text-sm mt-1 tabular">{e.min_price === 0 ? "Free" : `From ${inr(e.min_price)}`}</p>
     </Link>
@@ -98,7 +98,7 @@ export function EventLine({ e }) {
       </div>
       <div className="min-w-0">
         <p className="eyebrow">{e.category}{e.is_original ? " · Original" : ""}</p>
-        <h3 className="font-display text-2xl leading-tight mt-1 group-hover:underline underline-offset-4 decoration-1">{e.title}</h3>
+        <h3 className="font-display font-medium text-xl sm:text-2xl leading-snug mt-1 group-hover:underline underline-offset-4 decoration-1">{e.title}</h3>
         <p className="text-sm text-mineral mt-1 truncate">{fmtTime(e.start_at)} · {metaLine(e)}</p>
       </div>
       <div className="col-start-2 sm:col-start-3 flex sm:flex-col sm:items-end gap-3 sm:gap-1 text-sm">
@@ -114,7 +114,7 @@ export const SectionHead = ({ eyebrow, title, children, action }) => (
   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-12">
     <div className="max-w-2xl">
       <Reveal y={16} className="flex items-center gap-3"><span className="beam-wedge" aria-hidden /><p className="eyebrow">{eyebrow}</p></Reveal>
-      <h2 className="font-display text-4xl sm:text-5xl mt-4 leading-[1.05]">{typeof title === "string" ? <SplitWords text={title} step={0.05} /> : <Reveal y={24}>{title}</Reveal>}</h2>
+      <h2 className="font-display font-medium text-3xl sm:text-5xl mt-4 leading-[1.1] tracking-[-0.02em]">{typeof title === "string" ? <SplitWords text={title} step={0.05} /> : <Reveal y={24}>{title}</Reveal>}</h2>
       {children && <Reveal delay={0.15}><p className="text-mineral mt-4 leading-relaxed">{children}</p></Reveal>}
     </div>
     {action && <Reveal delay={0.2}>{action}</Reveal>}

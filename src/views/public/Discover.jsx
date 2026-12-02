@@ -65,7 +65,7 @@ export default function Discover() {
   return (
     <div className="wrap pt-10 pb-10" data-testid="discover-page">
       <p className="eyebrow">Discover</p>
-      <h1 className="font-display text-5xl sm:text-6xl lg:text-7xl mt-3 leading-none"><SplitWords text="Every experience," /><SplitWords text="curated." className="italic" delay={0.2} /></h1>
+      <h1 className="font-display font-normal text-4xl sm:text-6xl lg:text-7xl mt-3 leading-[1.04]"><SplitWords text="Every experience," /><SplitWords text="curated." className="italic" delay={0.2} /></h1>
       <form onSubmit={(e) => { e.preventDefault(); set("q", new FormData(e.target).get("q")); }} className="mt-10 flex border-b border-ink max-w-3xl">
         <label htmlFor="dq" className="sr-only">Search by title, venue, city or category</label>
         <input id="dq" name="q" key={params.get("q")} defaultValue={params.get("q") || ""} data-testid="discover-search-input" placeholder="Search by title, venue, city or category" className="flex-1 bg-transparent h-14 text-xl outline-none" />

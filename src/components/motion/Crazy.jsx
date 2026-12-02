@@ -306,7 +306,7 @@ export function HorizontalScroll({ items, title }) {
     <section ref={ref} style={{ height: `calc(100svh + ${dist}px)` }} className="relative bg-ink-deep text-parchment dark-zone" aria-label={title}>
       <div className="sticky top-0 h-[100svh] overflow-hidden flex flex-col justify-center">
         <div className="wrap flex items-end justify-between mb-8">
-          <h2 className="font-display text-5xl sm:text-7xl leading-none">{title}</h2>
+          <h2 className="font-display font-normal text-4xl sm:text-6xl leading-[1.06]">{title}</h2>
           <span className="text-xs uppercase tracking-[0.16em] text-[#8f8574] hidden sm:block">Keep scrolling →</span>
         </div>
         <motion.div ref={track} style={{ x }} className="flex gap-6 pl-5 sm:pl-12 pr-[20vw] w-max">
@@ -317,7 +317,7 @@ export function HorizontalScroll({ items, title }) {
                 <img src={it.img} alt="" loading="lazy" decoding="async" className="img-cover opacity-70 grayscale group-hover:grayscale-0 group-hover:opacity-100 group-hover:scale-110 transition-[transform,opacity,filter] duration-700 ease-out" />
                 <span className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/80 via-black/20 to-transparent" aria-hidden />
                 <span className="absolute top-5 left-5 font-serial text-xs text-beam">{String(i + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}</span>
-                <span className="absolute left-5 right-5 bottom-5 font-display text-4xl sm:text-5xl lg:text-6xl leading-[0.95] group-hover:text-beam transition-colors duration-300">{it.label}</span>
+                <span className="absolute left-5 right-5 bottom-5 font-display font-medium text-3xl sm:text-4xl lg:text-[2.65rem] leading-[1.04] group-hover:text-beam transition-colors duration-300">{it.label}</span>
                 <span className="absolute inset-0 border-[6px] border-beam opacity-0 group-hover:opacity-100 transition-opacity duration-300" aria-hidden />
               </Link>
             </Tilt>
@@ -354,7 +354,7 @@ export function FollowList({ items }) {
             <Link to={it.to} onMouseEnter={() => setActive(it)} data-cursor="Go" data-testid={`mood-link-${it.label.toLowerCase().replace(/\s/g, "-")}`}
               className="group flex items-baseline gap-6 py-5 border-b border-ink-border">
               <span className="font-serial text-xs text-[#8f8574] w-8">{String(i + 1).padStart(2, "0")}</span>
-              <span className="font-display text-5xl sm:text-7xl lg:text-8xl leading-none transition-[color,transform] duration-500 group-hover:text-beam group-hover:translate-x-6 group-hover:italic text-outline group-hover:[-webkit-text-stroke:0]">{it.label}</span>
+              <span className="font-display font-normal text-4xl sm:text-6xl lg:text-7xl leading-[1.05] transition-[color,transform] duration-500 group-hover:text-beam group-hover:translate-x-6 group-hover:italic text-outline group-hover:[-webkit-text-stroke:0]">{it.label}</span>
             </Link>
           </li>
         ))}

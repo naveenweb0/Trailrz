@@ -501,7 +501,7 @@ export default function EventDetail() {
               )}
 
               <h1
-                className="font-display text-5xl sm:text-6xl xl:text-[4.85rem] leading-[0.96] mt-4 text-parchment"
+                className="font-display font-medium text-4xl sm:text-5xl xl:text-[3.75rem] leading-[1.06] mt-4 text-parchment tracking-[-0.02em]"
                 data-testid="event-title"
               >
                 <SplitWords text={e.title} step={0.045} />
