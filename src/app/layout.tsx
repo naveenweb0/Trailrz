@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { poppins } from "./fonts";
 import { Toaster } from "@/components/ui/sonner";
 import { getAppUrl } from "@/lib/env";
 
@@ -48,10 +49,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={`${poppins.variable} ${poppins.className}`} suppressHydrationWarning>
       <head>
-        {/* Fonts are self-hosted through @fontsource imports in globals.css —
-            no render-blocking cross-origin stylesheet needed here. */}
+        {/* Poppins is self-hosted via next/font/google — no external browser font requests. */}
         <script
           dangerouslySetInnerHTML={{
             __html: `

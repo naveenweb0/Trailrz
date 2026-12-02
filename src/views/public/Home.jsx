@@ -346,7 +346,7 @@ function Cities({ cities }) {
           <Reveal key={c.city} delay={i * 0.08} y={20}>
             <Link to={`/discover?city=${encodeURIComponent(c.city)}`} data-testid={`city-link-${c.city.toLowerCase()}`} data-cursor="Explore" className="group relative flex items-baseline justify-between gap-6 py-6 border-b hairline overflow-hidden">
               <span className="absolute inset-0 bg-ink origin-bottom scale-y-0 group-hover:scale-y-100 transition-transform duration-500 ease-out" aria-hidden />
-              <span className="relative font-display text-6xl sm:text-8xl lg:text-9xl leading-none text-outline-ink group-hover:text-beam group-hover:[-webkit-text-stroke:0] group-hover:translate-x-6 transition-[transform,color] duration-500 pl-2">{c.city}</span>
+              <span className="relative font-display text-4xl sm:text-7xl lg:text-9xl leading-none text-outline-ink group-hover:text-beam group-hover:[-webkit-text-stroke:0] group-hover:translate-x-6 transition-[transform,color] duration-500 pl-2">{c.city}</span>
               <span className="relative text-sm text-mineral group-hover:text-parchment tabular flex items-center gap-3 pr-2 transition-colors">
                 {c.count === null ? "Opening soon" : `${c.count} ${c.count === 1 ? "experience" : "experiences"}`}
                 <ArrowUpRight className="h-6 w-6 transition-transform duration-300 group-hover:rotate-45" aria-hidden />

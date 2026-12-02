@@ -14,7 +14,7 @@ const appearance = {
     colorInput: "#FFFFFF",
     colorInputForeground: "#181614",
     colorBorder: "#E6DED0",
-    fontFamily: '"Plus Jakarta Sans", sans-serif',
+    fontFamily: 'var(--font-poppins), "Poppins", -apple-system, BlinkMacSystemFont, sans-serif',
     borderRadius: "2px",
   },
 };

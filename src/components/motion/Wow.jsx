@@ -151,7 +151,7 @@ export function ZoomThrough({ image, words = "GO BE PART OF IT" }) {
     <section ref={root} className="relative z-20 h-[100svh] overflow-hidden bg-black" aria-label="Go be part of it" data-testid="zoom-through">
       <img src={image} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover" />
       <div ref={layer} className="absolute inset-0 bg-black flex items-center justify-center mix-blend-multiply will-change-transform" style={{ transformOrigin: "50% 52%" }}>
-        <p className="font-display text-white text-[19vw] leading-[0.8] text-center tracking-[-0.04em] select-none">{words.split(" ").slice(0, 2).join(" ")}<br />{words.split(" ").slice(2).join(" ")}</p>
+        <p className="font-display text-white text-[16vw] sm:text-[17vw] leading-[0.88] text-center tracking-[-0.04em] select-none">{words.split(" ").slice(0, 2).join(" ")}<br />{words.split(" ").slice(2).join(" ")}</p>
       </div>
       <div ref={after} className="absolute inset-x-0 bottom-0 p-8 sm:p-14 text-parchment opacity-0 bg-gradient-to-t from-black/80 to-transparent">
         <p className="font-display text-5xl sm:text-7xl max-w-3xl leading-none">The night doesn't wait. Neither should you.</p>

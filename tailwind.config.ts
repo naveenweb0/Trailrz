@@ -10,9 +10,10 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        display: ['"Instrument Serif"', "Georgia", "serif"],
-        sans: ['"Plus Jakarta Sans"', "-apple-system", "sans-serif"],
-        mono: ['"Space Grotesk"', "monospace"],
+        display: ["var(--font-poppins)", '"Poppins"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        sans: ["var(--font-poppins)", '"Poppins"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        mono: ["var(--font-poppins)", '"Poppins"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        serif: ["var(--font-poppins)", '"Poppins"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
       },
       borderRadius: { lg: "var(--radius)", md: "var(--radius)", sm: "1px" },
       colors: {

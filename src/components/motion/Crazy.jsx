@@ -317,7 +317,7 @@ export function HorizontalScroll({ items, title }) {
                 <img src={it.img} alt="" loading="lazy" decoding="async" className="img-cover opacity-70 grayscale group-hover:grayscale-0 group-hover:opacity-100 group-hover:scale-110 transition-[transform,opacity,filter] duration-700 ease-out" />
                 <span className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/80 via-black/20 to-transparent" aria-hidden />
                 <span className="absolute top-5 left-5 font-serial text-xs text-beam">{String(i + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}</span>
-                <span className="absolute left-5 right-5 bottom-5 font-display text-5xl sm:text-6xl leading-[0.9] group-hover:text-beam transition-colors duration-300">{it.label}</span>
+                <span className="absolute left-5 right-5 bottom-5 font-display text-4xl sm:text-5xl lg:text-6xl leading-[0.95] group-hover:text-beam transition-colors duration-300">{it.label}</span>
                 <span className="absolute inset-0 border-[6px] border-beam opacity-0 group-hover:opacity-100 transition-opacity duration-300" aria-hidden />
               </Link>
             </Tilt>

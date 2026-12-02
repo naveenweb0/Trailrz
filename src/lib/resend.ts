@@ -237,9 +237,10 @@ export function confirmationHtml(
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="x-apple-disable-message-reformatting" />
     <title>Your TRAILRZ Experience Pass</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
   </head>
 
-  <body style="margin:0;padding:0;background:#f2eee8;font-family:Arial,Helvetica,sans-serif;color:#171717;">
+  <body style="margin:0;padding:0;background:#f2eee8;font-family:'Poppins',Arial,Helvetica,sans-serif;color:#171717;">
     <table
       role="presentation"
       width="100%"
@@ -265,7 +266,7 @@ export function confirmationHtml(
                   <tr>
                     <td>
                       <p
-                        style="font-family:Georgia,serif;font-size:32px;letter-spacing:3px;font-weight:bold;color:#fff;margin:0;"
+                        style="font-family:'Poppins',Arial,Helvetica,sans-serif;font-size:32px;letter-spacing:3px;font-weight:bold;color:#fff;margin:0;"
                       >
                         TRAILRZ
                       </p>
@@ -293,7 +294,7 @@ export function confirmationHtml(
                 </p>
 
                 <h1
-                  style="font-family:Georgia,serif;font-size:34px;line-height:1.2;font-weight:normal;margin:0;color:#171717;"
+                  style="font-family:'Poppins',Arial,Helvetica,sans-serif;font-size:34px;line-height:1.2;font-weight:600;margin:0;color:#171717;"
                 >
                   Good plans.<br />
                   Great memories.
@@ -316,7 +317,7 @@ ${eventImageBlock}
                 </p>
 
                 <h2
-                  style="font-family:Georgia,serif;font-size:27px;font-weight:normal;line-height:1.3;margin:0 0 19px;color:#171717;"
+                  style="font-family:'Poppins',Arial,Helvetica,sans-serif;font-size:27px;font-weight:600;line-height:1.3;margin:0 0 19px;color:#171717;"
                 >
                   ${eventName}
                 </h2>
@@ -421,7 +422,7 @@ ${eventImageBlock}
                   YOUR ENTRY PASS
                 </p>
 
-                <h2 style="font-family:Georgia,serif;font-size:27px;font-weight:normal;margin:0 0 10px;">
+                <h2 style="font-family:'Poppins',Arial,Helvetica,sans-serif;font-size:27px;font-weight:600;margin:0 0 10px;">
                   This is your way in.
                 </h2>
 
@@ -452,7 +453,7 @@ ${eventImageBlock}
                   A LITTLE REMINDER
                 </p>
 
-                <h3 style="font-family:Georgia,serif;font-size:22px;color:#fff;font-weight:normal;margin:0 0 13px;">
+                <h3 style="font-family:'Poppins',Arial,Helvetica,sans-serif;font-size:22px;color:#fff;font-weight:600;margin:0 0 13px;">
                   Come for the experience.
                   <br />Leave with a memory.
                 </h3>
@@ -469,7 +470,7 @@ ${eventImageBlock}
             <!-- SUPPORT -->
             <tr>
               <td style="padding:25px 30px;background:#fffdf9;">
-                <p style="font-family:Georgia,serif;font-size:20px;margin:0 0 8px;">Need a hand?</p>
+                <p style="font-family:'Poppins',Arial,Helvetica,sans-serif;font-size:20px;font-weight:600;margin:0 0 8px;">Need a hand?</p>
 
                 <p style="font-size:12px;line-height:1.8;color:#888;margin:0;">
                   For booking assistance, reach out to us at:
@@ -484,7 +485,7 @@ ${eventImageBlock}
             <!-- FOOTER -->
             <tr>
               <td style="background:#171717;text-align:center;padding:28px 20px;">
-                <p style="font-family:Georgia,serif;font-size:25px;letter-spacing:4px;color:#fff;margin:0;">TRAILRZ</p>
+                <p style="font-family:'Poppins',Arial,Helvetica,sans-serif;font-size:25px;font-weight:700;letter-spacing:4px;color:#fff;margin:0;">TRAILRZ</p>
 
                 <p style="font-size:10px;letter-spacing:2px;color:#aaa;margin:10px 0 16px;">
                   DISCOVER. EXPERIENCE. REMEMBER.
@@ -511,11 +512,11 @@ export function refundHtml(
 ): string {
   const amt = p?.amount ? `₹${(p.amount / 100).toFixed(2)}` : "your payment";
   const ev = b.eventSnapshot || {};
-  return `<div style="background:#FAF7F2;padding:32px;font-family:Helvetica,Arial,sans-serif;color:#181614">
+  return `<div style="background:#FAF7F2;padding:32px;font-family:'Poppins',Arial,Helvetica,sans-serif;color:#181614">
 <div style="max-width:560px;margin:auto;background:#fff;border:1px solid #E9E2D6;padding:32px">
 <p style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#686053;margin:0">TRAILRZ · Refund Processed</p>
-<h1 style="font-family:Georgia,serif;font-weight:400;font-size:28px;margin:12px 0">${escapeHtml(ev.title || "Experience")}</h1>
-<p style="margin:0 0 20px;color:#686053">Booking reference <b style="font-family:monospace">${escapeHtml(b.reference)}</b></p>
+<h1 style="font-family:'Poppins',Arial,Helvetica,sans-serif;font-weight:600;font-size:28px;margin:12px 0">${escapeHtml(ev.title || "Experience")}</h1>
+<p style="margin:0 0 20px;color:#686053">Booking reference <b style="font-family:'Poppins',Arial,Helvetica,sans-serif">${escapeHtml(b.reference)}</b></p>
 <p style="margin:0 0 16px">Your refund of <b>${escapeHtml(amt)}</b> has been processed by the bank. The funds should reflect in your original payment method in 5–7 business days.</p>
 <p style="font-size:12px;color:#686053;margin-top:24px">Admission passes for this booking have been voided and will be refused at the entrance.</p>
 </div></div>`;
@@ -527,9 +528,9 @@ export function broadcastHtml(
   message: string
 ): string {
   const ev = b.eventSnapshot || {};
-  return `<div style='font-family:Helvetica,Arial;padding:24px;background:#FAF7F2;color:#181614'>
+  return `<div style='font-family:Poppins,Arial,Helvetica,sans-serif;padding:24px;background:#FAF7F2;color:#181614'>
 <p style='font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#686053'>TRAILRZ · ${escapeHtml(ev.title || "Experience")}</p>
-<h2 style='font-family:Georgia,serif;font-weight:400'>${escapeHtml(subject)}</h2>
+<h2 style='font-family:Poppins,Arial,Helvetica,sans-serif;font-weight:600'>${escapeHtml(subject)}</h2>
 <p style='white-space:pre-line'>${escapeHtml(message)}</p>
 <p style='color:#686053;font-size:12px'>Booking ${escapeHtml(b.reference)}</p>
 </div>`;
