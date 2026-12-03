@@ -165,7 +165,7 @@ export default function HeroPoster() {
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <Magnetic strength={0.16}>
-                <Link to="/discover" data-testid="hero-discover-button" data-cursor="Go" className="btn-beam group"><LiveDot color="bg-ink" /> Discover experiences <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden /></Link>
+                <Link to="/discover" data-testid="hero-discover-button" className="btn-beam group"><LiveDot color="bg-ink" /> Discover experiences <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden /></Link>
               </Magnetic>
               <Link to="/originals" data-testid="hero-originals-link" className="btn-line h-12 border-parchment hover:bg-parchment hover:text-ink">Originals</Link>
               <a href="#curated" className="hidden lg:inline-flex w-12 h-12 items-center justify-center border border-white/30 rounded-full hover:bg-beam hover:text-ink hover:border-beam transition-colors" aria-label="Scroll down" data-testid="hero-scroll"><ArrowDown className="h-4 w-4 trz-float" aria-hidden /></a>

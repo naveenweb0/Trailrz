@@ -65,7 +65,7 @@ function ChapterRail() {
         <motion.span className="absolute inset-0 origin-top bg-white" style={{ scaleY: fill }} />
       </span>
       {CHAPTERS.map((c) => (
-        <button key={c.id} onClick={() => go(c.id)} data-testid={`chapter-${c.id}`} data-cursor={c.label} className="group flex items-center gap-3">
+        <button key={c.id} onClick={() => go(c.id)} data-testid={`chapter-${c.id}`} className="group flex items-center gap-3">
           <span className={`text-[10px] uppercase tracking-[0.16em] transition-all duration-300 ${active === c.id ? "opacity-100" : "opacity-0 group-hover:opacity-80"}`}>{c.label}</span>
           <span className={`h-px transition-all duration-300 ${active === c.id ? "w-7 bg-white" : "w-3 bg-white/40 group-hover:w-5 group-hover:bg-white/70"}`} />
         </button>
@@ -114,7 +114,7 @@ function DiscoveryBar() {
       {sel("mood", "Mood", [["", "Any mood"], ...(meta?.moods || []).map((c) => [c, c])])}
       {sel("price_max", "Price", [["", "Any price"], ["0", "Free"], ["500", "Under ₹500"], ["1500", "Under ₹1,500"], ["3000", "Under ₹3,000"]])}
       {sel("availability", "Availability", [["", "Everything"], ["available", "Passes available"], ["limited", "Limited left"]])}
-      <button data-testid="discovery-submit" data-cursor="Find" className="btn-ink group col-span-2 md:col-span-1 h-auto min-h-[56px] px-8">Find <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden /></button>
+      <button data-testid="discovery-submit" className="btn-ink group col-span-2 md:col-span-1 h-auto min-h-[56px] px-8">Find <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden /></button>
     </motion.form>
   );
 }
@@ -127,7 +127,7 @@ function Curated({ items }) {
           <SectionHead eyebrow="Curated experiences" title="The first season is being curated.">
             Nothing is on sale yet. We publish only what we'd go to ourselves — leave your email below and we'll write the moment the doors open.
           </SectionHead>
-          <Reveal delay={0.2}><a href="#letter" data-cursor="Join" className="btn-ink group">Get the first invitation <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></a></Reveal>
+          <Reveal delay={0.2}><a href="#letter" className="btn-ink group">Get the first invitation <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></a></Reveal>
         </div>
         <div className="relative lg:col-span-7">
           <div className="grid grid-cols-3 gap-4">
@@ -310,7 +310,7 @@ function Originals({ items }) {
             <div className="grid sm:grid-cols-2 gap-10">
               {items.map((e, i) => (
                 <Reveal key={e.id} delay={i * 0.1}>
-                  <Link to={`/events/${e.slug}`} data-testid={`original-card-${e.slug}`} data-cursor="View" className="group block border-t border-ink-border pt-5">
+                  <Link to={`/events/${e.slug}`} data-testid={`original-card-${e.slug}`} className="group block border-t border-ink-border pt-5">
                     <div className="aspect-[4/3] overflow-hidden bg-ink-surface">{e.cover_image?.url && <img src={e.cover_image.url} alt={e.cover_image.alt || e.title} className="img-cover zoom-img" loading="lazy" />}</div>
                     <h3 className="font-display text-3xl mt-5">{e.title}</h3>
                     <p className="text-sm text-[#bdb3a3] mt-2">{e.venue} · {e.city}</p>
@@ -344,7 +344,7 @@ function Cities({ cities }) {
       <div className="border-t hairline">
         {list.map((c, i) => (
           <Reveal key={c.city} delay={i * 0.08} y={20}>
-            <Link to={`/discover?city=${encodeURIComponent(c.city)}`} data-testid={`city-link-${c.city.toLowerCase()}`} data-cursor="Explore" className="group relative flex items-baseline justify-between gap-6 py-6 border-b hairline overflow-hidden">
+            <Link to={`/discover?city=${encodeURIComponent(c.city)}`} data-testid={`city-link-${c.city.toLowerCase()}`} className="group relative flex items-baseline justify-between gap-6 py-6 border-b hairline overflow-hidden">
               <span className="absolute inset-0 bg-ink origin-bottom scale-y-0 group-hover:scale-y-100 transition-transform duration-500 ease-out" aria-hidden />
               <span className="relative font-display font-normal text-4xl sm:text-7xl lg:text-8xl leading-none text-outline-ink group-hover:text-beam group-hover:[-webkit-text-stroke:0] group-hover:translate-x-6 transition-[transform,color] duration-500 pl-2">{c.city}</span>
               <span className="relative text-sm text-mineral group-hover:text-parchment tabular flex items-center gap-3 pr-2 transition-colors">

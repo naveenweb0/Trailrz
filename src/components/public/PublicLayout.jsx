@@ -14,7 +14,6 @@ import { Grain } from "@/components/motion/Crazy";
 import { ScrollTrigger } from "@/components/motion/Wow";
 
 const Preloader = dynamic(() => import("@/components/motion/Crazy").then((m) => m.Preloader), { ssr: false });
-const Cursor = dynamic(() => import("@/components/motion/Crazy").then((m) => m.Cursor), { ssr: false });
 
 const COLS = [
   { title: "Discover", links: [["All experiences", "/discover"], ["This weekend", "/discover?when=weekend"], ["TRAILRZ Originals", "/originals"], ["My Passes", "/my-tickets"]] },
@@ -186,7 +185,6 @@ export default function PublicLayout({ children }) {
     <MetaProvider>
       <div className="min-h-screen flex flex-col bg-parchment overflow-x-clip">
         <Preloader />
-        <Cursor />
         <Grain />
         <motion.div key={`beam-${pathKey}`} aria-hidden className="fixed top-0 left-0 h-[3px] w-full bg-beam z-[60] origin-left pointer-events-none no-print"
           initial={{ scaleX: 0, opacity: 1 }} animate={{ scaleX: 1, opacity: 0 }} transition={{ scaleX: { duration: 0.7, ease: EASE }, opacity: { delay: 0.6, duration: 0.3 } }} />

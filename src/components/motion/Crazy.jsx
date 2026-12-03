@@ -16,58 +16,6 @@ if (typeof window !== "undefined") {
 
 const fine = () => typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches;
 
-export function Cursor() {
-  const x = useMotionValue(-100);
-  const y = useMotionValue(-100);
-  const rx = useSpring(x, { stiffness: 170, damping: 28, mass: 0.85 });
-  const ry = useSpring(y, { stiffness: 170, damping: 28, mass: 0.85 });
-  const [hover, setHover] = useState(null);
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    if (!fine()) return undefined;
-    setOn(true);
-    document.documentElement.classList.add("has-cursor");
-    // Coalesce pointer events to one update per frame, and only touch React
-    // state when the hovered target actually changes — otherwise every mouse
-    // move re-renders the whole cursor subtree.
-    let raf = 0;
-    let latest = null;
-    const flush = () => {
-      raf = 0;
-      if (!latest) return;
-      const e = latest;
-      latest = null;
-      x.set(e.clientX);
-      y.set(e.clientY);
-      const t = e.target.closest?.("a, button, [data-cursor]");
-      const next = t ? t.getAttribute("data-cursor") || "" : null;
-      setHover((prev) => (prev === next ? prev : next));
-    };
-    const move = (e) => {
-      latest = e;
-      if (!raf) raf = requestAnimationFrame(flush);
-    };
-    window.addEventListener("mousemove", move, { passive: true });
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("mousemove", move);
-      document.documentElement.classList.remove("has-cursor");
-    };
-  }, [x, y]);
-  if (!on) return null;
-  return (
-    <>
-      <motion.div aria-hidden className="fixed top-0 left-0 z-[200] pointer-events-none w-2 h-2 -ml-1 -mt-1 rounded-full bg-beam" style={{ x, y }} />
-      <motion.div aria-hidden className="fixed top-0 left-0 z-[199] pointer-events-none rounded-full border border-beam flex items-center justify-center mix-blend-difference"
-        style={{ x: rx, y: ry, translateX: "-50%", translateY: "-50%" }}
-        animate={{ width: hover === null ? 38 : hover ? 96 : 64, height: hover === null ? 38 : hover ? 96 : 64, backgroundColor: hover ? "#FFD20A" : "rgba(255,210,10,0)" }}
-        transition={{ duration: 0.38, ease: EASE }}>
-        {hover && <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink">{hover}</span>}
-      </motion.div>
-    </>
-  );
-}
-
 export function Grain() {
   // Overscan only as far as the 3% drift in @keyframes grain needs -
   // a 200%-wide fixed layer is three times the paint area for no visual gain.
@@ -312,7 +260,7 @@ export function HorizontalScroll({ items, title }) {
         <motion.div ref={track} style={{ x }} className="flex gap-6 pl-5 sm:pl-12 pr-[20vw] w-max">
           {items.map((it, i) => (
             <Tilt key={it.label} className="w-[78vw] sm:w-[36vw] lg:w-[28vw] h-[58vh] shrink-0">
-              <Link to={it.to} data-cursor="Explore" data-testid={`hscroll-${it.label.toLowerCase().replace(/[^a-z]+/g, "-")}`}
+              <Link to={it.to} data-testid={`hscroll-${it.label.toLowerCase().replace(/[^a-z]+/g, "-")}`}
                 className="group relative block h-full w-full overflow-hidden bg-black">
                 <img src={it.img} alt="" loading="lazy" decoding="async" className="img-cover opacity-70 grayscale group-hover:grayscale-0 group-hover:opacity-100 group-hover:scale-110 transition-[transform,opacity,filter] duration-700 ease-out" />
                 <span className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/80 via-black/20 to-transparent" aria-hidden />
@@ -351,7 +299,7 @@ export function FollowList({ items }) {
       <ol className="relative z-10 border-t border-ink-border">
         {items.map((it, i) => (
           <li key={it.label}>
-            <Link to={it.to} onMouseEnter={() => setActive(it)} data-cursor="Go" data-testid={`mood-link-${it.label.toLowerCase().replace(/\s/g, "-")}`}
+            <Link to={it.to} onMouseEnter={() => setActive(it)} data-testid={`mood-link-${it.label.toLowerCase().replace(/\s/g, "-")}`}
               className="group flex items-baseline gap-6 py-5 border-b border-ink-border">
               <span className="font-serial text-xs text-[#8f8574] w-8">{String(i + 1).padStart(2, "0")}</span>
               <span className="font-display font-normal text-4xl sm:text-6xl lg:text-7xl leading-[1.05] transition-[color,transform] duration-500 group-hover:text-beam group-hover:translate-x-6 group-hover:italic text-outline group-hover:[-webkit-text-stroke:0]">{it.label}</span>

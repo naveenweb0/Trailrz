@@ -190,7 +190,7 @@ export function CardFan({ cards, title }) {
       <h2 className="fan-title font-display font-normal text-ink text-5xl sm:text-7xl lg:text-8xl text-center leading-none absolute top-[12%] px-4">{title}</h2>
       <div className="relative w-[46vw] max-w-[240px] aspect-[3/4] mt-24">
         {cards.map((c) => (
-          <Link key={c.label} to={c.to} data-testid={`fan-card-${c.label.toLowerCase().replace(/\s/g, "-")}`} className="fan-card absolute inset-0 bg-ink border-[6px] border-parchment shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)] overflow-hidden group" data-cursor={c.label}>
+          <Link key={c.label} to={c.to} data-testid={`fan-card-${c.label.toLowerCase().replace(/\s/g, "-")}`} className="fan-card absolute inset-0 bg-ink border-[6px] border-parchment shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)] overflow-hidden group">
             <img src={c.img} alt="" loading="lazy" className="img-cover group-hover:scale-105 transition-transform duration-900 ease-out" />
             <span className="absolute bottom-0 inset-x-0 bg-parchment text-ink font-display font-medium text-lg px-3 py-2">{c.label}</span>
           </Link>

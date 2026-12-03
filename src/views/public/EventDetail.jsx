@@ -545,7 +545,7 @@ export default function EventDetail() {
 
               <Reveal delay={0.24} y={14}>
                 <div className="flex flex-wrap items-center gap-4 mt-8">
-                  <a href="#tickets" className="btn-beam group" data-cursor="Reserve">
+                  <a href="#tickets" className="btn-beam group">
                     {e.availability === "sold_out"
                       ? "Sold out"
                       : e.min_price === 0
