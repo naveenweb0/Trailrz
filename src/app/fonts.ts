@@ -1,9 +1,9 @@
-import { Poppins } from "next/font/google";
+import { Alkatra } from "next/font/google";
 
-export const poppins = Poppins({
+export const alkatra = Alkatra({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  style: ["normal", "italic"],
+  weight: ["400", "500", "600", "700"],
+  style: ["normal"],
   display: "swap",
-  variable: "--font-poppins",
+  variable: "--font-alkatra",
 });

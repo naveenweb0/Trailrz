@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { poppins } from "./fonts";
+import { alkatra } from "./fonts";
 
 export default function GlobalError({
   error,
@@ -15,7 +15,7 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <html lang="en" className={`${poppins.variable} ${poppins.className}`}>
+    <html lang="en" className={`${alkatra.variable} ${alkatra.className}`}>
       <body className="antialiased bg-[#FAF7F2] text-[#181614]">
         <div className="min-h-screen flex flex-col items-center justify-center px-6 text-center">
           <div className="max-w-md">

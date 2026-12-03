@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { poppins } from "./fonts";
+import { alkatra } from "./fonts";
 import { Toaster } from "@/components/ui/sonner";
 import { getAppUrl } from "@/lib/env";
 
@@ -49,9 +49,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${poppins.variable} ${poppins.className}`} suppressHydrationWarning>
+    <html lang="en" className={`${alkatra.variable} ${alkatra.className}`} suppressHydrationWarning>
       <head>
-        {/* Poppins is self-hosted via next/font/google — no external browser font requests. */}
+        {/* Alkatra is self-hosted via next/font/google — no external browser font requests. */}
         <script
           dangerouslySetInnerHTML={{
             __html: `

@@ -10,10 +10,10 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        display: ["var(--font-poppins)", '"Poppins"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
-        sans: ["var(--font-poppins)", '"Poppins"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
-        mono: ["var(--font-poppins)", '"Poppins"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
-        serif: ["var(--font-poppins)", '"Poppins"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        display: ["var(--font-alkatra)", '"Alkatra"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        sans: ["var(--font-alkatra)", '"Alkatra"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        mono: ["var(--font-alkatra)", '"Alkatra"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        serif: ["var(--font-alkatra)", '"Alkatra"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
       },
       borderRadius: { lg: "var(--radius)", md: "var(--radius)", sm: "1px" },
       colors: {
