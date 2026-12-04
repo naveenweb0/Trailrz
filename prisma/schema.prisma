@@ -358,6 +358,9 @@ model PlatformSetting {
   upiId                String   @default("9988324455@kotakbank") @map("upi_id")
   upiMerchantName      String   @default("TRAILRZ") @map("upi_merchant_name")
   upiEnabled           Boolean  @default(true) @map("upi_enabled")
+  paymentRoutingMode   String   @default("split") @map("payment_routing_mode")
+  desktopGateway       String   @default("payq") @map("desktop_gateway")
+  mobileGateway        String   @default("upi_qr") @map("mobile_gateway")
   updatedAt            DateTime @updatedAt @map("updated_at")
 
   @@map("platform_settings")

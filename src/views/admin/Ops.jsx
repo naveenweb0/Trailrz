@@ -87,6 +87,7 @@ export function Notifications() {
   );
 }
 
+
 export function Reports() {
   const { http } = useStaff();
   const { data, loading, error, reload } = useLoad(async () => (await http.get("/admin/reports/events")).data, [http]);
@@ -471,6 +472,9 @@ export function SettingsPage() {
         upi_id: r.data.settings.upi_id,
         upi_merchant_name: r.data.settings.upi_merchant_name,
         upi_enabled: r.data.settings.upi_enabled,
+        payment_routing_mode: r.data.settings.payment_routing_mode || "split",
+        desktop_gateway: r.data.settings.desktop_gateway || "payq",
+        mobile_gateway: r.data.settings.mobile_gateway || "upi_qr",
       });
       setExtra(r.data);
     }).catch((e) => setErr(errMsg(e)));
@@ -512,12 +516,22 @@ export function SettingsPage() {
         upi_id: trimmedUpi,
         upi_merchant_name: trimmedName,
         upi_enabled: Boolean(s.upi_enabled),
+        payment_routing_mode: s.payment_routing_mode || "split",
+        desktop_gateway: s.desktop_gateway || "payq",
+        mobile_gateway:
+          s.payment_routing_mode === "same"
+            ? (s.desktop_gateway || "payq")
+            : (s.mobile_gateway || "upi_qr"),
       });
       setS(data.settings);
+      setExtra(data);
       setSavedUpi({
         upi_id: data.settings.upi_id,
         upi_merchant_name: data.settings.upi_merchant_name,
         upi_enabled: data.settings.upi_enabled,
+        payment_routing_mode: data.settings.payment_routing_mode || "split",
+        desktop_gateway: data.settings.desktop_gateway || "payq",
+        mobile_gateway: data.settings.mobile_gateway || "upi_qr",
       });
       toast.success("Payment configuration saved");
       audit.reload();
@@ -526,6 +540,16 @@ export function SettingsPage() {
     } finally {
       setUpiBusy(false);
     }
+  };
+  const gwAvail = extra?.gateway_availability || {};
+  const gwLabel = (g) => {
+    const names = {
+      payq: "PayQ (payq.cc)",
+      upi_qr: "Built-in UPI QR (Manual UTR)",
+      razorpay: "Razorpay",
+    };
+    const ready = g === "upi_qr" ? Boolean(s?.upi_enabled) : Boolean(gwAvail[g]);
+    return `${names[g] || g}${ready ? "" : " (not configured)"}`;
   };
   const inp = (k, label, props = {}) => <label className="block"><span className="text-xs font-medium">{label}</span><input data-testid={`settings-${k}`} className="field mt-1 bg-surface" value={s[k] ?? ""} onChange={(e) => setS({ ...s, [k]: e.target.value })} {...props} /></label>;
   return (
@@ -555,10 +579,103 @@ export function SettingsPage() {
               <span className="text-mineral">Display Name</span>
               <span className="font-medium text-ink">{savedUpi?.upi_merchant_name}</span>
             </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-mineral">Desktop Gateway</span>
+              <span className="font-serial text-ink uppercase">{savedUpi?.desktop_gateway || "payq"}</span>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-mineral">Mobile Gateway</span>
+              <span className="font-serial text-ink uppercase">
+                {savedUpi?.payment_routing_mode === "same"
+                  ? (savedUpi?.desktop_gateway || "payq")
+                  : (savedUpi?.mobile_gateway || "upi_qr")}
+              </span>
+            </div>
           </div>
         </div>
 
         <form onSubmit={savePaymentConfig} className="grid sm:grid-cols-2 gap-4">
+          <div className="sm:col-span-2 bg-parchment/50 border hairline p-4 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-medium">Checkout Gateway Routing</p>
+                <p className="text-xs text-mineral">
+                  Use the same payment gateway everywhere or pick different gateways for Desktop/Web and Mobile.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  data-testid="routing-mode-same"
+                  onClick={() => setS({ ...s, payment_routing_mode: "same" })}
+                  className={`px-3 py-1.5 text-xs border transition-colors ${
+                    s.payment_routing_mode === "same"
+                      ? "bg-ink text-parchment border-ink"
+                      : "bg-surface text-ink border-linen hover:border-ink"
+                  }`}
+                >
+                  Same on Mobile &amp; Web
+                </button>
+                <button
+                  type="button"
+                  data-testid="routing-mode-split"
+                  onClick={() => setS({ ...s, payment_routing_mode: "split" })}
+                  className={`px-3 py-1.5 text-xs border transition-colors ${
+                    (s.payment_routing_mode || "split") === "split"
+                      ? "bg-ink text-parchment border-ink"
+                      : "bg-surface text-ink border-linen hover:border-ink"
+                  }`}
+                >
+                  Different on Mobile &amp; Web
+                </button>
+              </div>
+            </div>
+
+            {s.payment_routing_mode === "same" ? (
+              <label className="block max-w-sm">
+                <span className="text-xs font-medium">Active Payment Gateway (Web &amp; Mobile)</span>
+                <select
+                  data-testid="settings-same-gateway"
+                  className="field mt-1 bg-surface"
+                  value={s.desktop_gateway || "payq"}
+                  onChange={(e) => setS({ ...s, desktop_gateway: e.target.value, mobile_gateway: e.target.value })}
+                >
+                  <option value="payq">{gwLabel("payq")}</option>
+                  <option value="upi_qr">{gwLabel("upi_qr")}</option>
+                  <option value="razorpay">{gwLabel("razorpay")}</option>
+                </select>
+              </label>
+            ) : (
+              <div className="grid sm:grid-cols-2 gap-4">
+                <label className="block">
+                  <span className="text-xs font-medium">Desktop / Web Gateway</span>
+                  <select
+                    data-testid="settings-desktop-gateway"
+                    className="field mt-1 bg-surface"
+                    value={s.desktop_gateway || "payq"}
+                    onChange={(e) => setS({ ...s, desktop_gateway: e.target.value })}
+                  >
+                    <option value="payq">{gwLabel("payq")}</option>
+                    <option value="upi_qr">{gwLabel("upi_qr")}</option>
+                    <option value="razorpay">{gwLabel("razorpay")}</option>
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="text-xs font-medium">Mobile Gateway</span>
+                  <select
+                    data-testid="settings-mobile-gateway"
+                    className="field mt-1 bg-surface"
+                    value={s.mobile_gateway || "upi_qr"}
+                    onChange={(e) => setS({ ...s, mobile_gateway: e.target.value })}
+                  >
+                    <option value="payq">{gwLabel("payq")}</option>
+                    <option value="upi_qr">{gwLabel("upi_qr")}</option>
+                    <option value="razorpay">{gwLabel("razorpay")}</option>
+                  </select>
+                </label>
+              </div>
+            )}
+          </div>
           <label className="block">
             <span className="text-xs font-medium">Merchant UPI ID</span>
             <input

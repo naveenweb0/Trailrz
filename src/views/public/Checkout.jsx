@@ -283,7 +283,7 @@ function PayStep({ b, k, reload, payqOrder }) {
         {!expired && !isPendingVerification && b.payment_required && !b.payments_enabled && !notice && (
           <p data-testid="payments-not-configured" className="mt-8 border-l-2 border-dup pl-4 py-2 text-sm">Online payments are being set up. Your passes are held, but paid bookings can&apos;t be completed just yet.</p>
         )}
-        {!expired && !isPendingVerification && b.payment_required && !b.payq_enabled && b.upi && (
+        {!expired && !isPendingVerification && b.payment_required && b.active_gateway === "upi_qr" && b.upi && (
           <div className="mt-8 bg-surface border hairline p-6 space-y-6" data-testid="upi-qr-payment-box">
             <div className="flex flex-wrap items-start justify-between gap-4 border-b hairline pb-4">
               <div>
@@ -366,7 +366,7 @@ function PayStep({ b, k, reload, payqOrder }) {
             </form>
           </div>
         )}
-        {!expired && !isPendingVerification && (!b.payment_required || b.payq_enabled || !b.upi) && (
+        {!expired && !isPendingVerification && (!b.payment_required || b.active_gateway !== "upi_qr" || !b.upi) && (
           <div className="flex flex-wrap gap-4 mt-10">
             <button data-testid="checkout-pay-button" onClick={pay} disabled={busy || verifyingPayq || (b.payment_required && !b.payments_enabled)} className="btn-ink">
               {verifyingPayq ? "Verifying payment…" : busy ? "Processing…" : b.payment_required ? `Pay ${inr(b.amount)} securely` : "Confirm free passes"}
@@ -374,8 +374,8 @@ function PayStep({ b, k, reload, payqOrder }) {
             <button data-testid="checkout-cancel-hold" onClick={cancel} className="text-sm underline underline-offset-4">Release hold</button>
           </div>
         )}
-        {b.payment_required && b.payq_enabled && <p className="text-xs text-mineral mt-4">Payments are processed securely via PayQ UPI.</p>}
-        {b.payment_required && !b.payq_enabled && !b.upi && <p className="text-xs text-mineral mt-4">Payments are processed by Razorpay. TRAILRZ never sees your card details.</p>}
+        {b.payment_required && b.active_gateway === "payq" && <p className="text-xs text-mineral mt-4">Payments are processed securely via PayQ UPI.</p>}
+        {b.payment_required && b.active_gateway === "razorpay" && <p className="text-xs text-mineral mt-4">Payments are processed by Razorpay. TRAILRZ never sees your card details.</p>}
       </div>
       <aside className="lg:col-span-5"><Summary title={b.event.title} venue={b.event.venue} start={b.event.start_at} items={b.items} amount={b.amount} /></aside>
     </div>

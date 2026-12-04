@@ -2,8 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getBookingWithKey, bookingPublic } from "@/lib/booking";
 import { expireHold } from "@/lib/inventory";
-import { razorpayReady } from "@/lib/razorpay";
-import { payqReady } from "@/lib/payq";
+import { isMobileRequest, resolveCheckoutGateway } from "@/lib/payment-routing";
 import { jsonOk, handleApiError } from "@/lib/api-response";
 
 export const dynamic = "force-dynamic";
@@ -40,11 +39,17 @@ export async function GET(
           })
         : null;
 
+    const resolved = await resolveCheckoutGateway(
+      isMobileRequest(request),
+      Boolean(b.upiUri)
+    );
+
     return jsonOk({
       ...bookingPublic(b),
       payment_required: b.amount > 0,
-      payments_enabled: Boolean(b.upiUri) || payqReady() || razorpayReady(),
-      payq_enabled: payqReady(),
+      payments_enabled: Boolean(resolved.gateway),
+      active_gateway: resolved.gateway,
+      payq_enabled: resolved.gateway === "payq",
       upi_payment: latestUpiPayment,
       server_now: new Date().toISOString(),
     });

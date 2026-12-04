@@ -68,6 +68,7 @@ export function integrations() {
   return {
     razorpay: razorpayReady(),
     razorpay_webhook: Boolean(process.env.RAZORPAY_WEBHOOK_SECRET),
+    payq: Boolean(process.env.PAYQ_USER_TOKEN && process.env.PAYQ_WEBHOOK_SECRET),
     resend: resendReady(),
     resend_webhook: Boolean(process.env.RESEND_WEBHOOK_SECRET),
     cloudinary: cloudinaryReady(),

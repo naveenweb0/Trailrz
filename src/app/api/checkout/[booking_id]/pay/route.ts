@@ -4,7 +4,8 @@ import { getBookingWithKey, finalizeBooking } from "@/lib/booking";
 import { expireHold } from "@/lib/inventory";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { razorpayReady, rpClient } from "@/lib/razorpay";
-import { createPayqOrder, payqReady } from "@/lib/payq";
+import { createPayqOrder } from "@/lib/payq";
+import { isMobileRequest, resolveCheckoutGateway } from "@/lib/payment-routing";
 import { getAppUrl, getRazorpayKeyId } from "@/lib/env";
 import { jsonOk, handleApiError, ApiError } from "@/lib/api-response";
 
@@ -44,7 +45,12 @@ export async function POST(
     const cust = (b.customerSnapshot as Record<string, any>) || {};
     const ev = (b.eventSnapshot as Record<string, any>) || {};
 
-    if (payqReady()) {
+    const resolved = await resolveCheckoutGateway(
+      isMobileRequest(request),
+      Boolean(b.upiUri)
+    );
+
+    if (resolved.gateway === "payq") {
       const orderId = `TRZ_${b.reference}_${Date.now().toString(36)}`;
       const origin = getAppUrl() || request.nextUrl.origin;
       const redirectUrl = `${origin}/checkout?booking=${encodeURIComponent(b.id)}&key=${encodeURIComponent(b.accessKey)}&payq_order=${encodeURIComponent(orderId)}`;
@@ -96,9 +102,8 @@ export async function POST(
     const isProd = process.env.NODE_ENV === "production";
     const isDevMockKey = keyId.includes("TRAILRZDEV") || keyId === "test_key";
 
-    // When Razorpay is not configured at all, never auto-approve paid bookings.
-    // Return UPI QR instructions if configured on this booking, otherwise error.
-    if (!razorpayReady()) {
+    // When built-in UPI QR is selected (or Razorpay is not configured), return UPI QR instructions.
+    if (resolved.gateway === "upi_qr" || !razorpayReady()) {
       if (b.upiUri && b.upiIdSnapshot) {
         return jsonOk({
           status: "upi_pending",

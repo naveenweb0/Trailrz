@@ -7,6 +7,11 @@ import { integrations } from "@/lib/admin-events";
 import { audit } from "@/lib/audit";
 import { jsonOk, handleApiError, ApiError } from "@/lib/api-response";
 import { DEFAULT_MERCHANT_NAME, DEFAULT_UPI_ID, validateUpiId } from "@/lib/upi";
+import { payqReady } from "@/lib/payq";
+import { razorpayReady } from "@/lib/razorpay";
+
+const GATEWAY_ENUM = z.enum(["payq", "upi_qr", "razorpay"]);
+const ROUTING_MODE_ENUM = z.enum(["same", "split"]);
 
 const settingsSchema = z.object({
   platform_name: z.string().default("TRAILRZ"),
@@ -20,6 +25,9 @@ const settingsSchema = z.object({
   upi_id: z.string().optional(),
   upi_merchant_name: z.string().optional(),
   upi_enabled: z.boolean().optional(),
+  payment_routing_mode: ROUTING_MODE_ENUM.optional(),
+  desktop_gateway: GATEWAY_ENUM.optional(),
+  mobile_gateway: GATEWAY_ENUM.optional(),
 });
 
 export const dynamic = "force-dynamic";
@@ -44,11 +52,19 @@ export async function GET(request: NextRequest) {
       upi_id: s?.upiId || DEFAULT_UPI_ID,
       upi_merchant_name: s?.upiMerchantName || DEFAULT_MERCHANT_NAME,
       upi_enabled: s?.upiEnabled ?? true,
+      payment_routing_mode: (s?.paymentRoutingMode === "same" ? "same" : "split") as "same" | "split",
+      desktop_gateway: s?.desktopGateway || "payq",
+      mobile_gateway: s?.mobileGateway || "upi_qr",
     };
 
     return jsonOk({
       settings: settingsData,
       integrations: integrations(),
+      gateway_availability: {
+        payq: payqReady(),
+        upi_qr: settingsData.upi_enabled,
+        razorpay: razorpayReady(),
+      },
       hold_minutes: parseInt(process.env.HOLD_MINUTES || "10", 10),
     });
   } catch (err) {
@@ -78,6 +94,9 @@ export async function PUT(request: NextRequest) {
       upi_id,
       upi_merchant_name,
       upi_enabled,
+      payment_routing_mode,
+      desktop_gateway,
+      mobile_gateway,
     } = parsed.data;
 
     const existing = await prisma.platformSetting.findUnique({
@@ -91,6 +110,9 @@ export async function PUT(request: NextRequest) {
         : existing?.upiMerchantName || DEFAULT_MERCHANT_NAME
     ).trim();
     const nextUpiEnabled = upi_enabled ?? existing?.upiEnabled ?? true;
+    const nextRoutingMode = payment_routing_mode ?? (existing?.paymentRoutingMode === "same" ? "same" : "split");
+    const nextDesktopGateway = desktop_gateway ?? existing?.desktopGateway ?? "payq";
+    const nextMobileGateway = mobile_gateway ?? existing?.mobileGateway ?? "upi_qr";
 
     if (!validateUpiId(nextUpiId)) {
       throw new ApiError(422, "Enter a valid Merchant UPI ID (e.g. 9988324455@kotakbank)");
@@ -113,6 +135,9 @@ export async function PUT(request: NextRequest) {
         upiId: nextUpiId,
         upiMerchantName: nextMerchantName,
         upiEnabled: nextUpiEnabled,
+        paymentRoutingMode: nextRoutingMode,
+        desktopGateway: nextDesktopGateway,
+        mobileGateway: nextMobileGateway,
       },
       create: {
         id: "platform",
@@ -127,6 +152,9 @@ export async function PUT(request: NextRequest) {
         upiId: nextUpiId,
         upiMerchantName: nextMerchantName,
         upiEnabled: nextUpiEnabled,
+        paymentRoutingMode: nextRoutingMode,
+        desktopGateway: nextDesktopGateway,
+        mobileGateway: nextMobileGateway,
       },
     });
 
