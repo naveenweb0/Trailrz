@@ -4,7 +4,8 @@ import { getBookingWithKey, finalizeBooking } from "@/lib/booking";
 import { expireHold } from "@/lib/inventory";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { razorpayReady, rpClient } from "@/lib/razorpay";
-import { getRazorpayKeyId } from "@/lib/env";
+import { createPayqOrder, payqReady } from "@/lib/payq";
+import { getAppUrl, getRazorpayKeyId } from "@/lib/env";
 import { jsonOk, handleApiError, ApiError } from "@/lib/api-response";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +43,54 @@ export async function POST(
 
     const cust = (b.customerSnapshot as Record<string, any>) || {};
     const ev = (b.eventSnapshot as Record<string, any>) || {};
+
+    if (payqReady()) {
+      const orderId = `TRZ_${b.reference}_${Date.now().toString(36)}`;
+      const origin = getAppUrl() || request.nextUrl.origin;
+      const redirectUrl = `${origin}/checkout?booking=${encodeURIComponent(b.id)}&key=${encodeURIComponent(b.accessKey)}&payq_order=${encodeURIComponent(orderId)}`;
+
+      let payqOrder: { orderId: string; paymentUrl: string };
+      try {
+        payqOrder = await createPayqOrder({
+          customerMobile: String(cust.phone || ""),
+          amountPaise: b.amount,
+          orderId,
+          redirectUrl,
+          remark1: b.reference,
+          remark2: String(cust.email || ev.title || "TRAILRZ"),
+        });
+      } catch (err: unknown) {
+        console.error("PayQ create-order failed for", b.reference, err);
+        const msg = err instanceof Error ? err.message : "Payment gateway is unavailable. Please try again.";
+        throw new ApiError(502, msg);
+      }
+
+      await prisma.payment.create({
+        data: {
+          bookingId: b.id,
+          bookingReference: b.reference,
+          customerId: b.customerId,
+          customerName: cust.name || "",
+          gateway: "payq",
+          orderId: payqOrder.orderId,
+          amount: b.amount,
+          currency: "INR",
+          status: "created",
+        },
+      });
+
+      await prisma.booking.update({
+        where: { id: b.id },
+        data: { paymentStatus: "created" },
+      });
+
+      return jsonOk({
+        status: "redirect",
+        gateway: "payq",
+        order_id: payqOrder.orderId,
+        payment_url: payqOrder.paymentUrl,
+      });
+    }
 
     const keyId = getRazorpayKeyId() || "";
     const isProd = process.env.NODE_ENV === "production";

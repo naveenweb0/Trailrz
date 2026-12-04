@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getBookingWithKey, bookingPublic } from "@/lib/booking";
 import { expireHold } from "@/lib/inventory";
 import { razorpayReady } from "@/lib/razorpay";
+import { payqReady } from "@/lib/payq";
 import { jsonOk, handleApiError } from "@/lib/api-response";
 
 export const dynamic = "force-dynamic";
@@ -42,7 +43,8 @@ export async function GET(
     return jsonOk({
       ...bookingPublic(b),
       payment_required: b.amount > 0,
-      payments_enabled: Boolean(b.upiUri) || razorpayReady(),
+      payments_enabled: Boolean(b.upiUri) || payqReady() || razorpayReady(),
+      payq_enabled: payqReady(),
       upi_payment: latestUpiPayment,
       server_now: new Date().toISOString(),
     });

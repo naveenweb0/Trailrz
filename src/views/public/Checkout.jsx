@@ -130,10 +130,11 @@ const loadRazorpay = () => new Promise((res, rej) => {
   document.body.appendChild(s);
 });
 
-function PayStep({ b, k, reload }) {
+function PayStep({ b, k, reload, payqOrder }) {
   const nav = useNavigate();
   const left = useCountdown(b.hold_expires_at);
   const [busy, setBusy] = useState(false);
+  const [verifyingPayq, setVerifyingPayq] = useState(false);
   const [notice, setNotice] = useState(null);
   const [utr, setUtr] = useState("");
   const isPendingVerification = b.payment_status === "pending_verification";
@@ -144,6 +145,40 @@ function PayStep({ b, k, reload }) {
     passStore.add({ id: b.id, reference: b.reference, key: k, title: b.event.title, start_at: b.event.start_at });
     nav(`/booking/success?id=${b.id}&key=${k}`);
   };
+  useEffect(() => {
+    if (!payqOrder || b.status === "confirmed") return;
+    let cancelled = false;
+    const verify = async () => {
+      setVerifyingPayq(true);
+      setNotice(null);
+      try {
+        const { data } = await api.post(
+          `/checkout/${b.id}/payq-verify`,
+          { order_id: payqOrder },
+          { headers: { "X-Booking-Key": k } }
+        );
+        if (cancelled) return;
+        if (data.status === "confirmed") {
+          done();
+          return;
+        }
+        if (data.status === "failed") {
+          setNotice(data.message || "Payment was not completed. Please try again.");
+        } else {
+          setNotice(data.message || "Payment is still being confirmed. Click Pay or refresh in a moment.");
+        }
+      } catch (err) {
+        if (!cancelled) setNotice(errMsg(err));
+      } finally {
+        if (!cancelled) setVerifyingPayq(false);
+      }
+    };
+    verify();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [payqOrder, b.id, b.status]);
   const submitUtr = async (ev) => {
     ev.preventDefault();
     if (!utr.trim()) return;
@@ -167,6 +202,10 @@ function PayStep({ b, k, reload }) {
     try {
       const { data } = await api.post(`/checkout/${b.id}/pay`, {}, { headers: { "X-Booking-Key": k } });
       if (data.status === "confirmed") return done();
+      if (data.status === "redirect" && data.payment_url) {
+        window.location.href = data.payment_url;
+        return;
+      }
       if (data.status === "upi_pending") {
         setBusy(false);
         return;
@@ -244,7 +283,7 @@ function PayStep({ b, k, reload }) {
         {!expired && !isPendingVerification && b.payment_required && !b.payments_enabled && !notice && (
           <p data-testid="payments-not-configured" className="mt-8 border-l-2 border-dup pl-4 py-2 text-sm">Online payments are being set up. Your passes are held, but paid bookings can&apos;t be completed just yet.</p>
         )}
-        {!expired && !isPendingVerification && b.payment_required && b.upi && (
+        {!expired && !isPendingVerification && b.payment_required && !b.payq_enabled && b.upi && (
           <div className="mt-8 bg-surface border hairline p-6 space-y-6" data-testid="upi-qr-payment-box">
             <div className="flex flex-wrap items-start justify-between gap-4 border-b hairline pb-4">
               <div>
@@ -327,15 +366,16 @@ function PayStep({ b, k, reload }) {
             </form>
           </div>
         )}
-        {!expired && !isPendingVerification && (!b.payment_required || !b.upi) && (
+        {!expired && !isPendingVerification && (!b.payment_required || b.payq_enabled || !b.upi) && (
           <div className="flex flex-wrap gap-4 mt-10">
-            <button data-testid="checkout-pay-button" onClick={pay} disabled={busy || (b.payment_required && !b.payments_enabled)} className="btn-ink">
-              {busy ? "Processing…" : b.payment_required ? `Pay ${inr(b.amount)} securely` : "Confirm free passes"}
+            <button data-testid="checkout-pay-button" onClick={pay} disabled={busy || verifyingPayq || (b.payment_required && !b.payments_enabled)} className="btn-ink">
+              {verifyingPayq ? "Verifying payment…" : busy ? "Processing…" : b.payment_required ? `Pay ${inr(b.amount)} securely` : "Confirm free passes"}
             </button>
             <button data-testid="checkout-cancel-hold" onClick={cancel} className="text-sm underline underline-offset-4">Release hold</button>
           </div>
         )}
-        {b.payment_required && !b.upi && <p className="text-xs text-mineral mt-4">Payments are processed by Razorpay. TRAILRZ never sees your card details.</p>}
+        {b.payment_required && b.payq_enabled && <p className="text-xs text-mineral mt-4">Payments are processed securely via PayQ UPI.</p>}
+        {b.payment_required && !b.payq_enabled && !b.upi && <p className="text-xs text-mineral mt-4">Payments are processed by Razorpay. TRAILRZ never sees your card details.</p>}
       </div>
       <aside className="lg:col-span-5"><Summary title={b.event.title} venue={b.event.venue} start={b.event.start_at} items={b.items} amount={b.amount} /></aside>
     </div>
@@ -366,7 +406,7 @@ function HoldLoader({ id }) {
   if (loading) return <Loading />;
   if (error) return <ErrorState message={error} onRetry={reload} />;
   if (!data) return <Loading />;
-  return <PayStep b={data} k={k} reload={reload} />;
+  return <PayStep b={data} k={k} reload={reload} payqOrder={params.get("payq_order")} />;
 }
 
 export default function Checkout() {

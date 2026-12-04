@@ -30,6 +30,14 @@ export function getRazorpayWebhookSecret(): string {
   return getEnv("RAZORPAY_WEBHOOK_SECRET", false);
 }
 
+export function getPayqUserToken(): string {
+  return getEnv("PAYQ_USER_TOKEN", false).trim();
+}
+
+export function getPayqWebhookSecret(): string {
+  return getEnv("PAYQ_WEBHOOK_SECRET", false).trim();
+}
+
 export function getResendApiKey(): string {
   return getEnv("RESEND_API_KEY", false);
 }
