@@ -51,7 +51,7 @@
   html { scroll-behavior: auto; }
   body {
     @apply bg-background text-foreground;
-    font-family: var(--font-alkatra), "Alkatra", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: var(--font-manrope), "Manrope", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-weight: 400;
@@ -65,8 +65,8 @@
 }
 
 @layer components {
-  .font-display { font-family: var(--font-alkatra), "Alkatra", -apple-system, BlinkMacSystemFont, sans-serif; font-weight: 400; letter-spacing: -0.02em; }
-  .font-serial { font-family: var(--font-alkatra), "Alkatra", -apple-system, BlinkMacSystemFont, sans-serif; letter-spacing: 0.08em; font-weight: 500; }
+  .font-display { font-family: var(--font-bricolage), "Bricolage Grotesque", var(--font-manrope), "Manrope", system-ui, sans-serif; font-weight: 400; letter-spacing: -0.02em; }
+  .font-serial { font-family: var(--font-manrope), "Manrope", system-ui, -apple-system, BlinkMacSystemFont, sans-serif; letter-spacing: 0.08em; font-weight: 500; }
   .eyebrow { font-size: 0.6875rem; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mineral); }
   .tabular { font-variant-numeric: tabular-nums; }
   .wrap { @apply mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-12; }
@@ -124,7 +124,7 @@
   .card-sheen { position: relative; overflow: hidden; }
   .card-sheen::before { content: ""; position: absolute; inset: -20%; background: linear-gradient(115deg, transparent 35%, rgba(255, 210, 10, 0.12) 50%, transparent 65%); transform: translateX(-120%); transition: transform 0.9s cubic-bezier(.22,1,.36,1); pointer-events: none; z-index: 2; }
   .card-sheen:hover::before, .group:hover .card-sheen::before { transform: translateX(120%); }
-  .recharts-text { font-family: var(--font-alkatra), "Alkatra", sans-serif; font-size: 11px; }
+  .recharts-text { font-family: var(--font-manrope), "Manrope", sans-serif; font-size: 11px; }
 }
 
 @media (max-width: 767px) {

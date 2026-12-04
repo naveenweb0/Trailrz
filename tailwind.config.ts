@@ -10,10 +10,10 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        display: ["var(--font-alkatra)", '"Alkatra"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
-        sans: ["var(--font-alkatra)", '"Alkatra"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
-        mono: ["var(--font-alkatra)", '"Alkatra"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
-        serif: ["var(--font-alkatra)", '"Alkatra"', "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        display: ["var(--font-bricolage)", '"Bricolage Grotesque"', "var(--font-manrope)", '"Manrope"', "system-ui", "sans-serif"],
+        sans: ["var(--font-manrope)", '"Manrope"', "system-ui", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        mono: ["var(--font-manrope)", '"Manrope"', "system-ui", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        serif: ["var(--font-manrope)", '"Manrope"', "system-ui", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
       },
       borderRadius: { lg: "var(--radius)", md: "var(--radius)", sm: "1px" },
       colors: {
